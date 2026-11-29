@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslate, useGetIdentity } from 'react-admin';
 import { Box, Card, Typography } from '@mui/material';
@@ -41,18 +41,20 @@ const LocalLoginPage = ({
   const redirectTo =
     isURL(searchParams.get('redirect')) || isPath(searchParams.get('redirect')) ? searchParams.get('redirect') : '/';
   const { data: identity, isLoading } = useGetIdentity();
+  const identityChecked = useRef(false);
 
+  // Only for users already logged in. Otherwise the forms redirect themselves (e.g. onSignup must not be bypassed)
   useEffect(() => {
-    (async () => {
-      if (!isLoading && identity?.id) {
-        if (onLogin) {
-          onLogin(redirectTo);
-        } else {
-          // @ts-expect-error TS(2322): Type 'string | null' is not assignable to type 'st... Remove this comment to see the full error message
-          window.location.href = redirectTo;
-        }
+    if (isLoading || identityChecked.current) return;
+    identityChecked.current = true;
+    if (identity?.id) {
+      if (onLogin) {
+        onLogin(redirectTo);
+      } else {
+        // @ts-expect-error TS(2322): Type 'string | null' is not assignable to type 'st... Remove this comment to see the full error message
+        window.location.href = redirectTo;
       }
-    })();
+    }
   }, [identity, isLoading, redirectTo, onLogin]);
 
   const [title, text] = useMemo(() => {
