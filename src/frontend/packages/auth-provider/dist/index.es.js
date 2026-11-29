@@ -2582,14 +2582,16 @@ var $621b4faa79920030$export$2e2bcd8739ae039 = $621b4faa79920030$var$getSearchPa
     const isLogin = !isSignup && !isResetPassword && !isNewPassword;
     const redirectTo = (0, $ee80a6b397c7131d$export$bab98af026af71ac)(searchParams.get('redirect')) || (0, $ee80a6b397c7131d$export$50ae7fb6f87de989)(searchParams.get('redirect')) ? searchParams.get('redirect') : '/';
     const { data: identity, isLoading: isLoading } = (0, $1obPJ$useGetIdentity)();
+    const identityChecked = (0, $1obPJ$useRef)(false);
+    // Only for users already logged in. Otherwise the forms redirect themselves (e.g. onSignup must not be bypassed)
     (0, $1obPJ$useEffect)(()=>{
-        (async ()=>{
-            if (!isLoading && identity?.id) {
-                if (onLogin) onLogin(redirectTo);
-                else // @ts-expect-error TS(2322): Type 'string | null' is not assignable to type 'st... Remove this comment to see the full error message
-                window.location.href = redirectTo;
-            }
-        })();
+        if (isLoading || identityChecked.current) return;
+        identityChecked.current = true;
+        if (identity?.id) {
+            if (onLogin) onLogin(redirectTo);
+            else // @ts-expect-error TS(2322): Type 'string | null' is not assignable to type 'st... Remove this comment to see the full error message
+            window.location.href = redirectTo;
+        }
     }, [
         identity,
         isLoading,
