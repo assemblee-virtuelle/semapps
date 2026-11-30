@@ -13,10 +13,6 @@ const Schema = {
       type: 'string',
       default: MIME_TYPES.JSON
     },
-    webId: {
-      type: 'string',
-      optional: true
-    },
     dataset: {
       type: 'string',
       optional: true
@@ -24,7 +20,6 @@ const Schema = {
   },
   async handler(ctx) {
     let { accept, query } = ctx.params;
-    const webId = ctx.params.webId || ctx.meta.webId || 'anon';
     const dataset = ctx.params.dataset || ctx.meta.dataset || this.settings.mainDataset;
 
     if (!dataset) throw new Error(`No dataset defined for triplestore query: ${query}`);
@@ -40,7 +35,6 @@ const Schema = {
       body: query,
       headers: {
         'Content-Type': 'application/sparql-query',
-        'X-SemappsUser': this.getFusekiUser(webId),
         Accept: acceptNegotiatedType.fusekiMapping
       }
     });

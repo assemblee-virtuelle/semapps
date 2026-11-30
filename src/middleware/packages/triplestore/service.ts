@@ -27,8 +27,6 @@ const TripleStoreService = {
     password: null,
     mainDataset: null,
     fusekiBase: null,
-    // Always query Fuseki as system, the permissions being checked beforehand by the authorizers
-    ignoreAcl: false,
     // Sub-services customization
     dataset: {}
   },
@@ -65,9 +63,6 @@ const TripleStoreService = {
     deleteOrphanBlankNodes
   },
   methods: {
-    getFusekiUser(webId: string) {
-      return this.settings.ignoreAcl ? 'system' : webId;
-    },
     async fetch(url, { method = 'POST', body, headers }) {
       const response = await fetch(url, {
         method,

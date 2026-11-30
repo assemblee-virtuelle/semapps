@@ -7,7 +7,6 @@ const SparqlEndpointService = {
   name: 'sparqlEndpoint' as const,
   settings: {
     defaultAccept: 'text/turtle',
-    ignoreAcl: false,
     podProvider: false
   },
   dependencies: ['triplestore', 'api', 'ldp'],
@@ -35,14 +34,20 @@ const SparqlEndpointService = {
           if (account.webId !== ctx.meta.webId) {
             throw new Error(`You can only query your own SPARQL endpoint`);
           }
+        } else {
+          // The results cannot be filtered according to the permissions, so only admins can query the whole dataset
+          await ctx.call('permissions.check', {
+            uri: await ctx.call('ldp.getBaseUrl'),
+            type: 'container',
+            mode: 'acl:Control',
+            webId: ctx.meta.webId || 'anon'
+          });
         }
 
         const response = await ctx.call('triplestore.query', {
           query,
           accept,
-          dataset: this.settings.podProvider ? ctx.params.username : undefined,
-          // In Pod provider config, query as system when the Pod owner is querying his own data
-          webId: this.settings.ignoreAcl ? 'system' : ctx.meta.webId
+          dataset: this.settings.podProvider ? ctx.params.username : undefined
         });
 
         if (ctx.meta.$responseType === undefined) {

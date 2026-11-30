@@ -6,7 +6,6 @@ import initialize from './initialize.ts';
 jest.setTimeout(20000);
 let broker: any;
 
-// These permissions must not depend on the ACL checks of Fuseki (see the SEMAPPS_TRIPLESTORE_IGNORE_ACL env)
 describe('Permissions checked by the authorizers', () => {
   const owner = 'http://a/user';
   const other = 'http://b/user';
@@ -109,5 +108,25 @@ describe('Permissions checked by the authorizers', () => {
     await expect(
       broker.call('ldp.remote.getStored', { resourceUri: remoteUri, accept: MIME_TYPES.JSON, webId: other })
     ).rejects.toMatchObject({ code: 403 });
+  });
+
+  test('The SPARQL endpoint can only be queried by those who control the root container', async () => {
+    const query = 'ASK WHERE { ?s ?p ?o }';
+    await expect(
+      broker.call('sparqlEndpoint.query', { query, accept: MIME_TYPES.JSON }, { meta: { webId: other } })
+    ).rejects.toMatchObject({ code: 403 });
+    await expect(
+      broker.call('sparqlEndpoint.query', { query, accept: MIME_TYPES.JSON }, { meta: { webId: 'anon' } })
+    ).rejects.toMatchObject({ code: 403 });
+
+    await broker.call('webacl.resource.addRights', {
+      resourceUri: CONFIG.HOME_URL,
+      additionalRights: { user: { uri: owner, read: true, write: true, control: true } },
+      webId: 'system'
+    });
+
+    await expect(
+      broker.call('sparqlEndpoint.query', { query, accept: MIME_TYPES.JSON }, { meta: { webId: owner } })
+    ).resolves.toBe(true);
   });
 });

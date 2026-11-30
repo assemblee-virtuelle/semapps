@@ -13,10 +13,6 @@ const Schema = {
       type: 'string',
       optional: true
     },
-    webId: {
-      type: 'string',
-      optional: true
-    },
     graphName: {
       type: 'string',
       optional: true
@@ -28,7 +24,6 @@ const Schema = {
   },
   async handler(ctx) {
     const { resource, contentType, graphName } = ctx.params;
-    const webId = ctx.params.webId || ctx.meta.webId || 'anon';
     let dataset = ctx.params.dataset || ctx.meta.dataset || this.settings.mainDataset;
 
     const rdf =
@@ -54,7 +49,6 @@ const Schema = {
         body: graphName ? `INSERT DATA { GRAPH <${graphName}> { ${rdf} } }` : `INSERT DATA { ${rdf} }`,
         headers: {
           'Content-Type': 'application/sparql-update',
-          'X-SemappsUser': this.getFusekiUser(webId),
           Authorization: this.Authorization
         }
       });

@@ -23,8 +23,7 @@ const Schema = {
       type: 'multi',
       rules: [{ type: 'array' }, { type: 'object' }, { type: 'string' }],
       optional: true
-    },
-    aclVerified: { type: 'boolean', optional: true }
+    }
   },
   cache: {
     // @ts-expect-error TS(2322): Type '(ctx: Context<Record<string, unknown>, Gener... Remove this comment to see the full error message
@@ -36,8 +35,7 @@ const Schema = {
     keys: ['resourceUri', 'accept', 'jsonContext']
   },
   async handler(ctx) {
-    const { resourceUri, aclVerified, jsonContext } = ctx.params;
-    const webId = ctx.params.webId || ctx.meta.webId || 'anon';
+    const { resourceUri, jsonContext } = ctx.params;
 
     if (await ctx.call('ldp.remote.isRemote', { resourceUri })) {
       return await ctx.call('ldp.remote.get', ctx.params);
@@ -59,11 +57,7 @@ const Schema = {
           ${blankNodesQuery.where}
         }
       `,
-      accept,
-      // Increase performance by using the 'system' bypass if ACL have already been verified
-      // TODO simply set meta.webId to "system", it will be taken into account in the triplestore.query action
-      // The problem is we need to know the real webid for the permissions, but we can remember it in the WebACL middleware
-      webId: aclVerified ? 'system' : webId
+      accept
     });
 
     // No need to check beforehand if the resource exists, an empty result is enough

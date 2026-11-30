@@ -47,7 +47,6 @@ const initialize = async (port: any, withOldKeyStore = false) => {
         url: CONFIG.SPARQL_ENDPOINT,
         user: CONFIG.JENA_USER,
         password: CONFIG.JENA_PASSWORD,
-        ignoreAcl: CONFIG.IGNORE_ACL,
         mainDataset: CONFIG.MAIN_DATASET
       },
       activitypub: false,
