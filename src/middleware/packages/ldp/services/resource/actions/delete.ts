@@ -33,22 +33,6 @@ const Schema = {
       }
     );
 
-    // Delete the triples of the resource itself with the user's webId, so that Fuseki checks the permissions
-    // (if they are missing, the whole update is refused and nothing is deleted)
-    await ctx.call('triplestore.update', {
-      query: `
-        DELETE {
-          <${resourceUri}> ?p1 ?o1 .
-        }
-        WHERE {
-          <${resourceUri}> ?p1 ?o1 .
-          FILTER(!isBLANK(?o1))
-        }
-      `,
-      webId
-    });
-
-    // Then delete its blank nodes. This is done as system, because Fuseki's permissions can't be checked on them.
     await ctx.call('triplestore.update', {
       query: buildDeleteResourceQuery(resourceUri),
       webId: 'system'

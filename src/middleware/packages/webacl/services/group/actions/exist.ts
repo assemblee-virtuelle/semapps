@@ -16,7 +16,6 @@ export const action = {
   },
   async handler(ctx) {
     let { groupUri, groupSlug } = ctx.params;
-    const webId = ctx.params.webId || ctx.meta.webId;
 
     if (!groupUri && !groupSlug) throw new MoleculerError('needs a groupSlug or a groupUri', 400, 'BAD_REQUEST');
     if (!groupUri) groupUri = urlJoin(this.settings.baseUrl, '_groups', groupSlug);
@@ -30,7 +29,7 @@ export const action = {
           } 
         }
       `,
-      webId
+      webId: 'system'
     });
   }
 } satisfies ActionSchema;

@@ -68,7 +68,7 @@ const Schema = {
 
     await ctx.call('triplestore.update', {
       query,
-      webId
+      webId: 'system'
     });
 
     // TODO See if using controlledAction is still necessary now blank nodes are automatically detected
