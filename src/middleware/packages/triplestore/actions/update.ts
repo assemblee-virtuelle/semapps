@@ -37,7 +37,7 @@ const Schema = {
         body: query,
         headers: {
           'Content-Type': 'application/sparql-update',
-          'X-SemappsUser': webId
+          'X-SemappsUser': this.getFusekiUser(webId)
         }
       });
     }

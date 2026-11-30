@@ -54,7 +54,7 @@ const Schema = {
         body: graphName ? `INSERT DATA { GRAPH <${graphName}> { ${rdf} } }` : `INSERT DATA { ${rdf} }`,
         headers: {
           'Content-Type': 'application/sparql-update',
-          'X-SemappsUser': webId,
+          'X-SemappsUser': this.getFusekiUser(webId),
           Authorization: this.Authorization
         }
       });

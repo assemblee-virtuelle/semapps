@@ -80,6 +80,7 @@ const initialize = async (
         url: CONFIG.SPARQL_ENDPOINT,
         user: CONFIG.JENA_USER,
         password: CONFIG.JENA_PASSWORD,
+        ignoreAcl: CONFIG.IGNORE_ACL,
         mainDataset
       },
       containers,

@@ -22,7 +22,7 @@ async function getCollectionMetadata(ctx: any, collectionUri: any, webId: any, d
       PREFIX semapps: <http://semapps.org/ns/core#>
       SELECT ?ordered ?summary ?dereferenceItems ?itemsPerPage ?sortPredicate ?sortOrder
       WHERE {
-        <${collectionUri}> a <https://www.w3.org/ns/activitystreams#Collection> . # This will return [] if the user has no read permission
+        <${collectionUri}> a <https://www.w3.org/ns/activitystreams#Collection> .
         BIND (EXISTS{<${collectionUri}> a <https://www.w3.org/ns/activitystreams#OrderedCollection>} AS ?ordered)
         OPTIONAL { <${collectionUri}> as:summary ?summary . }
         OPTIONAL { <${collectionUri}> semapps:dereferenceItems ?dereferenceItems . }
@@ -305,7 +305,17 @@ const Schema = {
 
     await validateCursorParams(ctx, collectionUri, beforeEq, afterEq, dataset);
 
-    const options = await getCollectionMetadata(ctx, collectionUri, webId, dataset);
+    const options = await getCollectionMetadata(ctx, collectionUri, 'system', dataset);
+
+    // The LDP API calls this action directly, without going through the PermissionsMiddleware
+    const callerDataset = ctx.meta.dataset;
+    await ctx.call(
+      'permissions.check',
+      { uri: collectionUri, type: 'resource', mode: 'acl:Read', webId },
+      { meta: { dataset } }
+    );
+    // The meta of the call above is merged in the context
+    ctx.meta.dataset = callerDataset;
 
     const allItemURIs = await fetchCollectionItemURIs(ctx, collectionUri, options, dataset);
     const {

@@ -24,7 +24,7 @@ const Schema = {
       body: 'update=CLEAR+ALL',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'X-SemappsUser': webId
+        'X-SemappsUser': this.getFusekiUser(webId)
       }
     });
   }

@@ -47,6 +47,8 @@ const Schema = {
     let { webId } = ctx.params;
     webId = webId || ctx.meta.webId || 'anon';
 
+    await ctx.call('permissions.check', { uri: containerUri, type: 'container', mode: 'acl:Read', webId });
+
     const { accept } = {
       ...(await ctx.call('ldp.registry.getByUri', { containerUri })),
       ...ctx.params

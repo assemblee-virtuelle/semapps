@@ -12,6 +12,7 @@ const checks: Record<string, (params: any) => Check> = {
   }),
   'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Write' }),
   'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Append' }),
+  'ldp.container.delete': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Write' }),
   'ldp.container.patch': params => ({
     uri: params.containerUri,
     type: 'container',

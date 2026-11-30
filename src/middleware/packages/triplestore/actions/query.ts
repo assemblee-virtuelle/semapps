@@ -40,7 +40,7 @@ const Schema = {
       body: query,
       headers: {
         'Content-Type': 'application/sparql-query',
-        'X-SemappsUser': webId,
+        'X-SemappsUser': this.getFusekiUser(webId),
         Accept: acceptNegotiatedType.fusekiMapping
       }
     });

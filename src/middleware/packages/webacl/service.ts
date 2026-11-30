@@ -49,7 +49,10 @@ const WebaclSchema = {
     }
   },
   async started() {
-    if (!this.settings.podProvider) {
+    // Without the ACL checks of Fuseki, a secure dataset is not needed
+    const triplestoreIgnoresAcl = this.broker.getLocalService('triplestore')?.settings.ignoreAcl;
+
+    if (!this.settings.podProvider && !triplestoreIgnoresAcl) {
       // Testing if there is a secure graph. you should not start the webAcl service if you created an unsecure main dataset.
       await this.broker.waitForServices(['triplestore']);
 
