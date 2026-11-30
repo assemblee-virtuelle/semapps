@@ -33,7 +33,6 @@ const Schema = {
 
     await ctx.call('triplestore.insert', {
       resource: `<${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}>`,
-      webId: 'system',
       graphName: isRemoteContainer ? this.settings.mirrorGraphName : undefined
     });
 

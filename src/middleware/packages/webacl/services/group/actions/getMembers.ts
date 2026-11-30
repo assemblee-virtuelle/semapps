@@ -51,8 +51,7 @@ export const action = {
             <${groupUri}> vcard:hasMember ?m 
           } 
         }
-      `,
-      webId: 'system'
+      `
     });
 
     return members.map((m: any) => m.m.value);

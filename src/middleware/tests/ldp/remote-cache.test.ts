@@ -44,8 +44,7 @@ describe('Cache of stored remote resources', () => {
         DELETE { <${resourceUri}> pair:label ?label }
         INSERT { <${resourceUri}> pair:label "${label}" }
         WHERE { <${resourceUri}> pair:label ?label }
-      `,
-      webId: 'system'
+      `
     });
 
   test('Stored remote resources are cached', async () => {
@@ -98,8 +97,7 @@ describe('Cache of stored remote resources', () => {
         DELETE { <${otherUri}> pair:label ?label }
         INSERT { <${otherUri}> pair:label "Other changed directly" }
         WHERE { <${otherUri}> pair:label ?label }
-      `,
-      webId: 'system'
+      `
     });
 
     await storeProject('Version 4');

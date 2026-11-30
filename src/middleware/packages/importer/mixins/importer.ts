@@ -68,8 +68,7 @@ const Schema = {
             FILTER STRSTARTS(STR(?sourceUri), "${this.settings.source.apiUrl}")
           }
         `,
-        accept: MIME_TYPES.JSON,
-        webId: 'system'
+        accept: MIME_TYPES.JSON
       });
 
       this.imported = Object.fromEntries(result.map((node: any) => [node.sourceUri.value, node.id.value]));

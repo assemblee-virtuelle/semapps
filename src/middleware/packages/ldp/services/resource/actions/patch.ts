@@ -82,8 +82,7 @@ const Schema = {
     }
 
     await ctx.call('triplestore.update', {
-      query: sparqlUpdate,
-      webId: 'system'
+      query: sparqlUpdate
     });
 
     const returnValues = {

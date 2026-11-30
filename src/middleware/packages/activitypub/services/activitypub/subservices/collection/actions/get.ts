@@ -15,7 +15,7 @@ const { MoleculerError } = Errors;
  * @param {string} webId - The webId of the user requesting the collection
  * @returns {Promise<object>} The collection metadata
  */
-async function getCollectionMetadata(ctx: any, collectionUri: any, webId: any, dataset: any) {
+async function getCollectionMetadata(ctx: any, collectionUri: any, dataset: any) {
   const results = await ctx.call('triplestore.query', {
     query: `
       PREFIX as: <https://www.w3.org/ns/activitystreams#>
@@ -32,8 +32,7 @@ async function getCollectionMetadata(ctx: any, collectionUri: any, webId: any, d
       }
     `,
     accept: MIME_TYPES.JSON,
-    dataset,
-    webId
+    dataset
   });
 
   if (results.length === 0) {
@@ -53,8 +52,7 @@ async function verifyCursorExists(ctx: any, collectionUri: any, cursor: any, dat
       }
     `,
     accept: MIME_TYPES.JSON,
-    dataset,
-    webId: 'system'
+    dataset
   });
   const itemExists = cursorResult[0]?.itemExists?.value === 'true';
   if (!itemExists) {
@@ -97,8 +95,7 @@ async function fetchCollectionItemURIs(ctx: any, collectionUri: any, options: an
       }
     `,
     accept: MIME_TYPES.JSON,
-    dataset,
-    webId: 'system'
+    dataset
   });
 
   // Filter out the nodes that don't have an itemUri
@@ -305,7 +302,7 @@ const Schema = {
 
     await validateCursorParams(ctx, collectionUri, beforeEq, afterEq, dataset);
 
-    const options = await getCollectionMetadata(ctx, collectionUri, 'system', dataset);
+    const options = await getCollectionMetadata(ctx, collectionUri, dataset);
 
     // The LDP API calls this action directly, without going through the PermissionsMiddleware
     const callerDataset = ctx.meta.dataset;

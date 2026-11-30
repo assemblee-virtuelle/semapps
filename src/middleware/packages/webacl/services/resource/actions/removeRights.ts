@@ -41,8 +41,7 @@ export const action = {
             ${processedRights.map(right => `<${right.auth}> <${right.p}> <${right.o}> .`).join('\n')}
           }
         }
-      `,
-      webId: 'system'
+      `
     });
 
     const defaultRightsUpdated = isContainer && processedRights.some(triple => triple.auth.includes('#Default'));

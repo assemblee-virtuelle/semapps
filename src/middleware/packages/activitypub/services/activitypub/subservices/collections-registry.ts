@@ -176,7 +176,6 @@ const CollectionsRegistryService = {
               }
             `,
             accept: MIME_TYPES.JSON,
-            webId: 'system',
             dataset
           });
 
@@ -213,7 +212,6 @@ const CollectionsRegistryService = {
                     OPTIONAL { <${collectionUri}> semapps:sortOrder ?sortOrder . }
                   }
                 `,
-                webId: 'system',
                 dataset
               });
             }

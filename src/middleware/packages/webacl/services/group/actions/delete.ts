@@ -52,8 +52,7 @@ export const action = {
             <${groupUri}> ?p ?o. 
           } 
         }
-      `,
-      webId: 'system'
+      `
     });
 
     await ctx.call('webacl.resource.deleteAllRights', { resourceUri: groupUri });

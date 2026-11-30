@@ -15,7 +15,6 @@ const Schema = {
 
     const res = await ctx.call('triplestore.query', {
       query: `SELECT (COUNT (?o) as ?count) { <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?o }`,
-      webId: 'system',
       dataset
     });
 

@@ -10,8 +10,7 @@ const Schema = {
     const { resourceUri } = ctx.params;
 
     let exist = await ctx.call('triplestore.tripleExist', {
-      triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s')),
-      webId: 'system'
+      triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s'))
     });
 
     if (exist) {

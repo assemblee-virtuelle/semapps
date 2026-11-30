@@ -17,8 +17,7 @@ const Schema = {
         WHERE {
           <${containerUri}> ?p1 ?o1 .
         }
-      `,
-      webId: 'system'
+      `
     });
 
     // Detach the container from parent containers after deletion, otherwise the permissions may fail

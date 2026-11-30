@@ -12,15 +12,13 @@ const Schema = {
     const { resourceUri, acceptTombstones } = ctx.params;
 
     let exist = await ctx.call('triplestore.tripleExist', {
-      triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s')),
-      webId: 'system'
+      triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s'))
     });
 
     // If this is a remote URI and the resource is not found in default graph, also look in mirror graph
     if (!exist && (await ctx.call('ldp.remote.isRemote', { resourceUri }))) {
       exist = await ctx.call('triplestore.tripleExist', {
         triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s')),
-        webId: 'system',
         graphName: this.settings.mirrorGraphName
       });
     }

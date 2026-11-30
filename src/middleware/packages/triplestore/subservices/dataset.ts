@@ -113,8 +113,7 @@ const DatasetService = {
         // Check if http://semapps.org/webacl graph exists
         return await ctx.call('triplestore.query', {
           query: `ASK WHERE { GRAPH <http://semapps.org/webacl> { ?s ?p ?o } }`,
-          dataset,
-          webId: 'system'
+          dataset
         });
       }
     },

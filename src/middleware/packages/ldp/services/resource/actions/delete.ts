@@ -34,8 +34,7 @@ const Schema = {
     );
 
     await ctx.call('triplestore.update', {
-      query: buildDeleteResourceQuery(resourceUri),
-      webId: 'system'
+      query: buildDeleteResourceQuery(resourceUri)
     });
 
     // We must detach the resource from the containers after deletion, otherwise the permissions may fail

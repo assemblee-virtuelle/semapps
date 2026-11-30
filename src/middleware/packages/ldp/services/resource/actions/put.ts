@@ -111,8 +111,7 @@ const Schema = {
       query += ` }`;
 
       await ctx.call('triplestore.update', {
-        query,
-        webId: 'system'
+        query
       });
 
       // Get the new data, with the same formatting as the old data

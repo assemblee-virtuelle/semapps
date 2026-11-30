@@ -37,8 +37,7 @@ const findParentContainers = async (ctx: Context, resource: any) => {
 
   return await ctx.call('triplestore.query', {
     query,
-    accept: MIME_TYPES.SPARQL_JSON,
-    webId: 'system'
+    accept: MIME_TYPES.SPARQL_JSON
   });
 };
 
@@ -67,8 +66,7 @@ const getUserGroups = async (ctx: any, user: any, graphName: any) => {
 
   const groups = await ctx.call('triplestore.query', {
     query,
-    accept: MIME_TYPES.JSON,
-    webId: 'system'
+    accept: MIME_TYPES.JSON
   });
 
   return groups.map((g: any) => g.group.value);
@@ -105,8 +103,7 @@ const getAuthorizationNode = async (
 
   const auths = await ctx.call('triplestore.query', {
     query,
-    accept: MIME_TYPES.JSON,
-    webId: 'system'
+    accept: MIME_TYPES.JSON
   });
 
   return auths.map((a: any) => {
@@ -192,8 +189,7 @@ async function aclGroupExists(groupUri: any, ctx: any, graphName: any) {
       WHERE { GRAPH <${graphName}> {
         <${groupUri}> a vcard:Group .
       } }
-    `,
-    webId: 'system'
+    `
   });
 }
 
@@ -265,8 +261,7 @@ async function removeAgentGroupOrAgentFromAuthorizations(uri: any, isGroup: any,
   // removing the acl:agentGroup relation to some Authorizations
   await ctx.call('triplestore.update', {
     query: `PREFIX acl: <http://www.w3.org/ns/auth/acl#>
-      DELETE WHERE { GRAPH <${graphName}> { ?auth ${isGroup ? 'acl:agentGroup' : 'acl:agent'} <${uri}> }}`,
-    webId: 'system'
+      DELETE WHERE { GRAPH <${graphName}> { ?auth ${isGroup ? 'acl:agentGroup' : 'acl:agent'} <${uri}> }}`
   });
 
   // removing the Authorizations that are now empty
@@ -278,8 +273,7 @@ async function removeAgentGroupOrAgentFromAuthorizations(uri: any, isGroup: any,
         FILTER NOT EXISTS { ?auth acl:agent ?z }
         FILTER NOT EXISTS { ?auth acl:agentGroup ?z2 }
         FILTER NOT EXISTS { ?auth acl:agentClass ?z3 }
-      }`,
-    webId: 'system'
+      }`
   });
 }
 

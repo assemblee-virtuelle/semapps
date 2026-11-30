@@ -18,8 +18,7 @@ export const action = {
         WHERE { ?auth ?p <${resourceUri}>.
           FILTER (?p IN (acl:accessTo, acl:default ) )
           ?auth ?p2 ?o  }
-      `,
-      webId: 'system'
+      `
     });
 
     ctx.emit(

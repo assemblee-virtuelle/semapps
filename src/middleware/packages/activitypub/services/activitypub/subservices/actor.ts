@@ -155,7 +155,6 @@ const ActorService = {
               }
             ]
           },
-          webId: 'system',
           dataset
         });
       }

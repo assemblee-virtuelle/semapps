@@ -59,8 +59,7 @@ export const action = {
             <${groupUri}> vcard:hasMember <${memberUri}>
           }  
         }
-      `,
-      webId: 'system'
+      `
     });
 
     ctx.emit('webacl.group.member-removed', { groupUri, memberUri }, { meta: { webId: null, dataset: null } });

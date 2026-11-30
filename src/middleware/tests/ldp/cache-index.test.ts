@@ -68,8 +68,7 @@ describe.each([
         DELETE { ?s pair:label ?label }
         INSERT { ?s pair:label "Changed" }
         WHERE { ?s pair:label ?label . FILTER(?s IN (<${resourceUri}>, <${otherUri}>)) }
-      `,
-      webId: 'system'
+      `
     });
 
     expect((await getStored(resourceUri))['pair:label']).toBe('Changed');

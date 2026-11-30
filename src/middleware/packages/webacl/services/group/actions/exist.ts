@@ -28,8 +28,7 @@ export const action = {
             <${groupUri}> a vcard:Group .
           } 
         }
-      `,
-      webId: 'system'
+      `
     });
   }
 } satisfies ActionSchema;
