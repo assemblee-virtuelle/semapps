@@ -32,6 +32,7 @@ const initialize = async (cacher: any = CONFIG.ACTIVATE_CACHE) => {
         url: CONFIG.SPARQL_ENDPOINT,
         user: CONFIG.JENA_USER,
         password: CONFIG.JENA_PASSWORD,
+        type: CONFIG.TRIPLESTORE_TYPE,
         mainDataset: CONFIG.MAIN_DATASET
       },
       ontologies: [pair],

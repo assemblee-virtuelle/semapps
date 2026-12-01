@@ -18,7 +18,8 @@ const DatasetService = {
     url: null,
     user: null,
     password: null,
-    fusekiBase: null
+    fusekiBase: null,
+    type: 'fuseki'
   },
   started() {
     // Datasets known to exist. Every triplestore action checks that its dataset exists, so without this cache each
@@ -54,6 +55,24 @@ const DatasetService = {
         if (!exist) {
           this.logger.info(`Dataset ${dataset} doesn't exist. Creating it...`);
           let response;
+
+          if (this.settings.type === 'oxigraph') {
+            // Permissions are only checked by the middleware, so there is no secure dataset
+            response = await fetch(urlJoin(this.settings.url, '$/datasets'), {
+              method: 'POST',
+              headers: this.headers,
+              body: new URLSearchParams({ dbName: dataset })
+            });
+
+            if (response.ok) {
+              this.existingDatasets.add(dataset);
+              this.logger.info(`Created dataset ${dataset}`);
+            } else {
+              this.logger.info(await response.text());
+              throw new Error(`Error when creating dataset ${dataset}`);
+            }
+            return;
+          }
 
           if (dataset.endsWith('Acl') || dataset.endsWith('Mirror'))
             throw new Error(`Error when creating dataset ${dataset}. Its name cannot end with Acl or Mirror`);
@@ -110,6 +129,7 @@ const DatasetService = {
     isSecure: {
       async handler(ctx) {
         const { dataset } = ctx.params;
+        if (this.settings.type === 'oxigraph') return false;
         // Check if http://semapps.org/webacl graph exists
         return await ctx.call('triplestore.query', {
           query: `ASK WHERE { GRAPH <http://semapps.org/webacl> { ?s ?p ?o } }`,

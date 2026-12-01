@@ -52,6 +52,7 @@ const initialize = async (port: any, mainDataset: any, accountsDataset: any, que
         url: CONFIG.SPARQL_ENDPOINT,
         user: CONFIG.JENA_USER,
         password: CONFIG.JENA_PASSWORD,
+        type: CONFIG.TRIPLESTORE_TYPE,
         mainDataset
       },
       containers,

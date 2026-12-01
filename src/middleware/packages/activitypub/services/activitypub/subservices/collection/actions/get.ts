@@ -91,7 +91,7 @@ async function fetchCollectionItemURIs(ctx: any, collectionUri: any, options: an
       ${
         options.ordered
           ? `ORDER BY ${options.sortOrder === 'http://semapps.org/ns/core#DescOrder' ? 'DESC' : 'ASC'}( ?order )`
-          : ''
+          : 'ORDER BY ?itemUri' // Stable pages, whatever the triplestore
       }
     `,
     accept: MIME_TYPES.JSON,

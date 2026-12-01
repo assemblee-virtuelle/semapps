@@ -12,6 +12,7 @@ export const JENA_USER = process.env.SEMAPPS_JENA_USER;
 export const JENA_PASSWORD = process.env.SEMAPPS_JENA_PASSWORD;
 export const ACTIVATE_CACHE = process.env.SEMAPPS_ACTIVATE_CACHE === 'true';
 export const FUSEKI_BASE = process.env.FUSEKI_BASE;
+export const TRIPLESTORE_TYPE = process.env.SEMAPPS_TRIPLESTORE_TYPE || 'fuseki';
 
 export default {
   HOME_URL: process.env.SEMAPPS_HOME_URL,
@@ -21,5 +22,6 @@ export default {
   JENA_USER: process.env.SEMAPPS_JENA_USER,
   JENA_PASSWORD: process.env.SEMAPPS_JENA_PASSWORD,
   ACTIVATE_CACHE: process.env.SEMAPPS_ACTIVATE_CACHE === 'true',
-  FUSEKI_BASE: process.env.FUSEKI_BASE
+  FUSEKI_BASE: process.env.FUSEKI_BASE,
+  TRIPLESTORE_TYPE: process.env.SEMAPPS_TRIPLESTORE_TYPE || 'fuseki'
 };

@@ -232,6 +232,8 @@ class TripleStoreAdapter {
                         if (!newData[predicate]) return false;
                         if (Array.isArray(newData[predicate]) && newData[predicate].length === 0) return false;
                         if (['@id', '@type', '@context'].includes(predicate)) return false;
+                        // The type may be returned as a full URI by findById, and it is already set above
+                        if (predicate.includes(':')) return false;
                         return true;
                       })
                       .map(

@@ -32,6 +32,7 @@ beforeAll(async () => {
         url: CONFIG.SPARQL_ENDPOINT,
         user: CONFIG.JENA_USER,
         password: CONFIG.JENA_PASSWORD,
+        type: CONFIG.TRIPLESTORE_TYPE,
         mainDataset: CONFIG.MAIN_DATASET
       },
       containers: ['/users'],
