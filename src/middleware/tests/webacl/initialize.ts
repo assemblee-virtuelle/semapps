@@ -29,9 +29,9 @@ const initialize = async (cacher: any = CONFIG.ACTIVATE_CACHE) => {
       baseUrl: CONFIG.HOME_URL,
       baseDir: path.resolve(__dirname, '..'),
       triplestore: {
-        url: CONFIG.SPARQL_ENDPOINT,
-        user: CONFIG.JENA_USER,
-        password: CONFIG.JENA_PASSWORD,
+        url: CONFIG.TRIPLESTORE_URL,
+        user: CONFIG.TRIPLESTORE_USER,
+        password: CONFIG.TRIPLESTORE_PASSWORD,
         mainDataset: CONFIG.MAIN_DATASET
       },
       ontologies: [pair],

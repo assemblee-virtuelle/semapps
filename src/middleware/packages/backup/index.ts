@@ -20,11 +20,11 @@ const BackupService = {
   name: 'backup' as const,
   settings: {
     localServer: {
-      fusekiBase: null,
+      triplestoreDir: null,
       otherDirsPaths: {}
     },
     copyMethod: 'rsync', // rsync, ftp, or fs
-    deleteFusekiBackupsAfterCopy: false,
+    deleteTriplestoreBackupsAfterCopy: false,
     remoteServer: {
       path: null, // Required
       user: null, // Required by rsync and ftp
@@ -43,11 +43,13 @@ const BackupService = {
     const {
       cronJob,
       copyMethod,
-      localServer: { fusekiBase }
+      localServer: { triplestoreDir }
     } = this.settings;
 
-    if (!fusekiBase) {
-      throw new Error('Backup service requires `localServer.fusekiBase` setting to be set to the FUSEKI_BASE path.');
+    if (!triplestoreDir) {
+      throw new Error(
+        'Backup service requires `localServer.triplestoreDir` setting to be set to the data directory of the triplestore.'
+      );
     }
 
     if (!['rsync', 'ftp', 'fs'].includes(copyMethod)) {
@@ -75,7 +77,7 @@ const BackupService = {
           await ctx.call('triplestore.dataset.backup', { dataset });
         }
 
-        const backupsDirPath = pathJoin(this.settings.localServer.fusekiBase, 'backups');
+        const backupsDirPath = pathJoin(this.settings.localServer.triplestoreDir, 'backups');
 
         const copied = await this.actions.copyToRemoteServer(
           { path: backupsDirPath, subDir: 'datasets' },
@@ -83,7 +85,7 @@ const BackupService = {
         );
 
         // If there was an error on copy, don't delete the backups
-        if (copied && this.settings.deleteFusekiBackupsAfterCopy) {
+        if (copied && this.settings.deleteTriplestoreBackupsAfterCopy) {
           emptyDirSync(backupsDirPath);
         }
       }
@@ -148,7 +150,7 @@ const BackupService = {
         const {
           copyMethod,
           remoteServer,
-          localServer: { fusekiBase }
+          localServer: { triplestoreDir }
         } = this.settings;
 
         const deleteFilenames = await ctx.call('backup.listBackupsForDataset', { dataset });
@@ -156,12 +158,12 @@ const BackupService = {
         // Delete all backups locally.
         await Promise.all(deleteFilenames.map((file: any) => fs.promises.rm(file)));
 
-        // Delete backups from remote.fusekiBase
+        // Delete backups from remote server
         if (remoteServer.path) {
           switch (copyMethod) {
             case 'rsync':
               // The last param sets the --deletion argument, to sync deletions too.
-              await rsyncCopy(pathJoin(fusekiBase, 'backups'), 'datasets', remoteServer, true);
+              await rsyncCopy(pathJoin(triplestoreDir, 'backups'), 'datasets', remoteServer, true);
               break;
 
             case 'ftp':
@@ -180,17 +182,22 @@ const BackupService = {
     },
 
     listBackupsForDataset: {
-      // Returns an array of file paths to the backups relative to `this.settings.localServer.fusekiBase`.
+      // Returns an array of file paths to the backups relative to `this.settings.localServer.triplestoreDir`.
       async handler(ctx) {
         const { dataset } = ctx.params;
 
         // File format: <dataset-name>_<iso timestamp, but with _ instead of T and : replaced by `-`>
         const backupsPattern = RegExp(`^${dataset}_.{10}_.{8}\\.nq\\.gz$`);
         const filenames = await fs.promises
-          .readdir(pathJoin(this.settings.localServer.fusekiBase, 'backups'))
+          .readdir(pathJoin(this.settings.localServer.triplestoreDir, 'backups'))
+          // The directory is created by the triplestore on the first backup
+          .catch((e: any) => {
+            if (e.code === 'ENOENT') return [];
+            throw e;
+          })
           .then((files: any) => files.filter((file: any) => backupsPattern.test(file)))
           .then((files: any) =>
-            files.map((file: any) => pathJoin(this.settings.localServer.fusekiBase, 'backups', file))
+            files.map((file: any) => pathJoin(this.settings.localServer.triplestoreDir, 'backups', file))
           );
 
         return filenames;

@@ -2,7 +2,7 @@
 title: TripleStore
 ---
 
-This service allows you to interface with a Jena Fuseki [triple store](../../triplestore).
+This service allows you to interface with a [triple store](../../triplestore) implementing the Fuseki HTTP API, like Oxigraph or Jena Fuseki.
 
 ## Features
 
@@ -43,9 +43,9 @@ module.exports = {
 
 | Property      | Type     | Default      | Description                  |
 | ------------- | -------- | ------------ | ---------------------------- |
-| `url`         | `String` | **required** | Jena Fuseki's root URL       |
-| `user`        | `String` | **required** | Jena Fuseki's admin login    |
-| `password`    | `String` | **required** | Jena Fuseki's admin password |
+| `url`         | `String` | **required** | Triplestore's root URL       |
+| `user`        | `String` | **required** | Triplestore's admin login    |
+| `password`    | `String` | **required** | Triplestore's admin password |
 | `mainDataset` | `String` | **required** | Default dataset              |
 
 ## Actions

@@ -31,8 +31,7 @@ class TripleStoreAdapter {
     // @ts-expect-error TS(2339): Property 'broker' does not exist on type 'TripleSt... Remove this comment to see the full error message
     await this.broker.call('triplestore.dataset.create', {
       // @ts-expect-error TS(2339): Property 'dataset' does not exist on type 'TripleS... Remove this comment to see the full error message
-      dataset: this.dataset,
-      secure: false
+      dataset: this.dataset
     });
   }
 
@@ -232,6 +231,8 @@ class TripleStoreAdapter {
                         if (!newData[predicate]) return false;
                         if (Array.isArray(newData[predicate]) && newData[predicate].length === 0) return false;
                         if (['@id', '@type', '@context'].includes(predicate)) return false;
+                        // The type may be returned as a full URI by findById, and it is already set above
+                        if (predicate.includes(':')) return false;
                         return true;
                       })
                       .map(

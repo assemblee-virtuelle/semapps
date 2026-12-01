@@ -26,13 +26,12 @@ const TripleStoreService = {
     user: null,
     password: null,
     mainDataset: null,
-    fusekiBase: null,
     // Sub-services customization
     dataset: {}
   },
   dependencies: ['jsonld.parser'],
   async created() {
-    const { url, user, password, dataset, fusekiBase } = this.settings;
+    const { url, user, password, dataset } = this.settings;
     this.subservices = {};
 
     if (dataset !== false) {
@@ -43,7 +42,6 @@ const TripleStoreService = {
           url,
           user,
           password,
-          fusekiBase,
           ...dataset
         }
       });

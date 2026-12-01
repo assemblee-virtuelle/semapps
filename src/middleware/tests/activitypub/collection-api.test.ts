@@ -115,6 +115,9 @@ describe('Collections API', () => {
   });
 
   test('Paginated collection', async () => {
+    // Collections without sort predicate are sorted by URI
+    const sortedItems = [...items].sort();
+
     const { headers } = await fetchServer(collectionsContainersUri, {
       method: 'POST',
       body: {
@@ -146,35 +149,35 @@ describe('Collections API', () => {
         summary: 'My paginated collection',
         'semapps:dereferenceItems': false,
         'semapps:itemsPerPage': 4,
-        first: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[0])}`,
-        last: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(items[items.length - 1])}`
+        first: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[0])}`,
+        last: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(sortedItems[sortedItems.length - 1])}`
         // first: `${paginatedCollectionUri}?page=1`,
         // last: `${paginatedCollectionUri}?page=3`
       }
     });
 
     await expect(
-      fetchServer(`${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[0])}`)
+      fetchServer(`${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[0])}`)
     ).resolves.toMatchObject({
       json: {
-        id: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[0])}`,
+        id: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[0])}`,
         type: 'CollectionPage',
         partOf: paginatedCollectionUri,
-        next: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[4])}`,
-        items: expect.arrayContaining([items[0], items[1], items[2], items[3]])
+        next: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[4])}`,
+        items: expect.arrayContaining([sortedItems[0], sortedItems[1], sortedItems[2], sortedItems[3]])
       }
     });
 
     await expect(
-      fetchServer(`${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[8])}`)
+      fetchServer(`${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[8])}`)
     ).resolves.toMatchObject({
       json: {
-        id: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[8])}`,
+        id: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[8])}`,
         type: 'CollectionPage',
         partOf: paginatedCollectionUri,
-        prev: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(items[7])}`,
+        prev: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(sortedItems[7])}`,
         // @ts-expect-error TS(2304): Cannot find name 'expect'.
-        items: expect.arrayContaining([items[8], items[9]])
+        items: expect.arrayContaining([sortedItems[8], sortedItems[9]])
       }
     });
   });
