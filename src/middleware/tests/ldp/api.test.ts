@@ -251,7 +251,7 @@ describe('LDP handling through API', () => {
           dc: 'http://purl.org/dc/terms/',
           ldp: 'http://www.w3.org/ns/ldp#'
         },
-        '@type': expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer']),
+        '@type': ['ldp:Container', 'ldp:BasicContainer'],
         'dc:title': 'Sub-resources',
         'dc:description': 'Used to test dynamic containers creation'
       },

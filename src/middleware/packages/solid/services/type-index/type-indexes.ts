@@ -77,8 +77,8 @@ const TypeIndexesSchema = {
         if (!(await this.preferencesFileAvailable()))
           throw new Error(`The private type index requires the SolidPreferencesFile service`);
 
-        const preferencesUri = await ctx.call('solid-preferences-file.getResourceUri', { webId });
-        if (!preferencesUri) throw new Error(`No preferences file found for user ${webId}`);
+        // The preferences file may be created at the same time, on webid.created
+        const preferencesUri = await ctx.call('solid-preferences-file.waitForResourceCreation', { webId });
 
         const privateIndex = await this.actions.getPrivateIndex({ webId });
         if (privateIndex) throw new Error(`A private index already exist for user ${webId}`);
@@ -154,7 +154,7 @@ const TypeIndexesSchema = {
             // @ts-expect-error TS(18046): 'e' is of type 'unknown'.
             if (e.code !== 404) throw e;
           }
-        } while (!indexUri || attempts > 30);
+        } while (!indexUri && attempts < 30);
 
         if (!indexUri)
           throw new Error(
