@@ -1,3 +1,4 @@
+import rdf from '@rdfjs/data-model';
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ActionSchema } from 'moleculer';
 
@@ -50,6 +51,14 @@ const Schema = {
     let newTriples = await this.bodyToTriples(body || resource, contentType);
     // see PUT
     newTriples = this.filterOtherNamedNodes(newTriples, resourceUri);
+    if (webId !== 'system') {
+      newTriples = this.filterCreator(newTriples, resourceUri);
+      if (webId.startsWith('http')) {
+        newTriples.push(
+          rdf.quad(rdf.namedNode(resourceUri), rdf.namedNode('http://purl.org/dc/terms/creator'), rdf.namedNode(webId))
+        );
+      }
+    }
     // see PUT
     newTriples = this.convertBlankNodesToVars(newTriples);
     // see PUT

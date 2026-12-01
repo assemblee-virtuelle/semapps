@@ -74,6 +74,10 @@ const Schema = {
     // We don't want to update or delete resources with IDs
     oldTriples = this.filterOtherNamedNodes(oldTriples, resourceUri);
     newTriples = this.filterOtherNamedNodes(newTriples, resourceUri);
+    if (webId !== 'system') {
+      oldTriples = this.filterCreator(oldTriples, resourceUri);
+      newTriples = this.filterCreator(newTriples, resourceUri);
+    }
 
     // blank nodes are convert to variable for sparql query (?variable)
     oldTriples = this.convertBlankNodesToVars(oldTriples);
