@@ -3355,7 +3355,6 @@ __metadata:
     node-fetch: "npm:^2.6.6"
     sparqljs: "npm:^3.5.2"
     sparqljson-parse: "npm:^1.5.1"
-    string-template: "npm:^1.0.0"
     url-join: "npm:^4.0.1"
     uuid: "npm:^9.0.1"
   peerDependencies:
