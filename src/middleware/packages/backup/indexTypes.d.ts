@@ -3,7 +3,7 @@ const { Context } = moleculer;
 import type { ServiceSchema, CallingOptions } from 'moleculer';
 
 interface LocalServerSettings {
-  fusekiBase: string | null;
+  triplestoreDir: string | null;
   otherDirsPaths: Record<string, string>;
 }
 

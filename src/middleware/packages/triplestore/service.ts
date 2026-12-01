@@ -26,15 +26,12 @@ const TripleStoreService = {
     user: null,
     password: null,
     mainDataset: null,
-    fusekiBase: null,
-    // 'fuseki' or 'oxigraph' (https://github.com/activitypods/oxigraph-docker)
-    type: 'fuseki',
     // Sub-services customization
     dataset: {}
   },
   dependencies: ['jsonld.parser'],
   async created() {
-    const { url, user, password, dataset, fusekiBase, type } = this.settings;
+    const { url, user, password, dataset } = this.settings;
     this.subservices = {};
 
     if (dataset !== false) {
@@ -45,8 +42,6 @@ const TripleStoreService = {
           url,
           user,
           password,
-          fusekiBase,
-          type,
           ...dataset
         }
       });
