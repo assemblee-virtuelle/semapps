@@ -45,10 +45,9 @@ export default async (cacher: any) => {
   broker.createService({
     mixins: [TripleStoreService],
     settings: {
-      url: CONFIG.SPARQL_ENDPOINT,
-      user: CONFIG.JENA_USER,
-      password: CONFIG.JENA_PASSWORD,
-      type: CONFIG.TRIPLESTORE_TYPE,
+      url: CONFIG.TRIPLESTORE_URL,
+      user: CONFIG.TRIPLESTORE_USER,
+      password: CONFIG.TRIPLESTORE_PASSWORD,
       mainDataset: CONFIG.MAIN_DATASET
     }
   });
