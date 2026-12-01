@@ -2,11 +2,15 @@ import { arrayOf } from '@semapps/ldp';
 import type { ServiceSchema } from 'moleculer';
 
 // The WebACL rights giving each mode. acl:Write implies acl:Append.
+// The modes used by SAI (acl:Create, acl:Update, acl:Delete) don't exist in WebACL.
 const MODES_RIGHTS: Record<string, string[]> = {
   'acl:Read': ['read'],
   'acl:Append': ['append', 'write'],
   'acl:Write': ['write'],
-  'acl:Control': ['control']
+  'acl:Control': ['control'],
+  'acl:Create': ['append', 'write'],
+  'acl:Update': ['write'],
+  'acl:Delete': ['write']
 };
 
 const WebAclAuthorizerSchema = {

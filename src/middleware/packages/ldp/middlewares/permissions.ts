@@ -4,15 +4,15 @@ const getResourceUri = (params: any) => params.resourceUri || params.resource?.i
 
 const checks: Record<string, (params: any) => Check> = {
   'ldp.resource.get': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Read' }),
-  'ldp.resource.put': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Write' }),
+  'ldp.resource.put': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Update' }),
   'ldp.resource.patch': params => ({
     uri: params.resourceUri,
     type: 'resource',
-    mode: params.triplesToRemove?.length > 0 ? 'acl:Write' : 'acl:Append'
+    mode: params.triplesToRemove?.length > 0 ? 'acl:Update' : 'acl:Append'
   }),
-  'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Write' }),
-  'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Append' }),
-  'ldp.container.delete': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Write' }),
+  'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Delete' }),
+  'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Create' }),
+  'ldp.container.delete': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Delete' }),
   'ldp.container.patch': params => ({
     uri: params.containerUri,
     type: 'container',
