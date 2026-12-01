@@ -1,4 +1,3 @@
-import urlJoin from 'url-join';
 import { throw403 } from '@semapps/middlewares';
 import { defaultContainerOptions, PermissionsMiddleware } from '@semapps/ldp';
 import { getSlugFromUri } from '../utils.ts';
@@ -14,8 +13,6 @@ const modifyActions = [
   'ldp.remote.delete',
   'ldp.resource.delete'
 ];
-
-const tripleStoreActions = ['triplestore.insert', 'triplestore.query', 'triplestore.update', 'triplestore.dropAll'];
 
 const addRightsToNewResource = async (ctx: any, resourceUri: any, webId: any) => {
   const { newResourcesPermissions } = await ctx.call('ldp.registry.getByUri', { resourceUri });
@@ -298,21 +295,6 @@ const WebAclMiddleware = ({ baseUrl, podProvider = false, graphName = 'http://se
           }
 
           return actionReturnValue;
-        };
-      } else if (tripleStoreActions.includes(action.name)) {
-        return async (ctx: any) => {
-          if (podProvider) {
-            const webId = ctx.params.webId || ctx.meta.webId || 'anon';
-            const dataset = ctx.params.dataset || ctx.meta.dataset;
-
-            if (!dataset) throw new Error(`The dataset param or meta is missing when calling ${action.name}`);
-
-            // If the webId is the owner of the Pod, bypass WAC checks
-            if (urlJoin(baseUrl, dataset) === webId) {
-              ctx.params.webId = 'system';
-            }
-          }
-          return next(ctx);
         };
       }
 

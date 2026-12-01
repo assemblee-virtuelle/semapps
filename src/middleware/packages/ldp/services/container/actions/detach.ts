@@ -32,7 +32,7 @@ const Schema = {
           ${isRemoteContainer ? '}' : ''}
         }
       `,
-      webId
+      webId: 'system'
     });
 
     if (!isRemoteContainer && !ctx.meta.skipEmitEvent) {

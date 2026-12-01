@@ -64,7 +64,6 @@ const Schema = {
     // Delete the existing cached resource (if it exists)
     await ctx.call('triplestore.update', {
       query: buildDeleteResourceQuery(resourceUri, graphName),
-      webId: 'system',
       dataset
     });
 
@@ -76,7 +75,6 @@ const Schema = {
       resource,
       graphName,
       contentType: MIME_TYPES.JSON,
-      webId: 'system',
       dataset
     });
 

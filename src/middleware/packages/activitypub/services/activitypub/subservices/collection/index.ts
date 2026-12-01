@@ -149,8 +149,7 @@ const CollectionService = {
             }
           `,
           accept: MIME_TYPES.JSON,
-          dataset: this.getCollectionDataset(collectionUri),
-          webId: 'system'
+          dataset: this.getCollectionDataset(collectionUri)
         });
         return Number(res[0].count.value) === 0;
       }
@@ -176,8 +175,7 @@ const CollectionService = {
             }
           `,
           accept: MIME_TYPES.JSON,
-          dataset: this.getCollectionDataset(collectionUri),
-          webId: 'system'
+          dataset: this.getCollectionDataset(collectionUri)
         });
       }
     },
@@ -206,8 +204,7 @@ const CollectionService = {
 
         await ctx.call('triplestore.insert', {
           resource: sanitizeSparqlQuery`<${collectionUri}> <https://www.w3.org/ns/activitystreams#items> <${itemUri}>`,
-          dataset: this.getCollectionDataset(collectionUri),
-          webId: 'system'
+          dataset: this.getCollectionDataset(collectionUri)
         });
 
         await ctx.emit('activitypub.collection.added', {
@@ -237,8 +234,7 @@ const CollectionService = {
             WHERE
             { <${collectionUri}> <https://www.w3.org/ns/activitystreams#items> <${itemUri}> }
           `,
-          dataset: this.getCollectionDataset(collectionUri),
-          webId: 'system'
+          dataset: this.getCollectionDataset(collectionUri)
         });
 
         await ctx.emit('activitypub.collection.removed', {
@@ -269,8 +265,7 @@ const CollectionService = {
               ?s1 ?p1 ?o1 .
             } 
           `,
-          dataset: this.getCollectionDataset(collectionUri),
-          webId: 'system'
+          dataset: this.getCollectionDataset(collectionUri)
         });
       }
     },
@@ -297,8 +292,7 @@ const CollectionService = {
             }
           `,
           accept: MIME_TYPES.JSON,
-          dataset: this.getCollectionDataset(collectionUri),
-          webId: 'system'
+          dataset: this.getCollectionDataset(collectionUri)
         });
 
         return results.length > 0 ? results[0].actorUri.value : null;

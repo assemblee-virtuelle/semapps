@@ -51,9 +51,7 @@ const TripleStoreService = {
   },
   started() {
     this.sparqlJsonParser = new SparqlJsonParser();
-    this.sparqlGenerator = new SparqlGenerator({
-      /* prefixes, baseIRI, factory, sparqlStar */
-    });
+    this.sparqlGenerator = new SparqlGenerator({/* prefixes, baseIRI, factory, sparqlStar */});
   },
   actions: {
     insert,

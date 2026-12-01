@@ -89,8 +89,7 @@ const Schema = {
     // But this create race conditions, especially when testing, since uncreated resources are linked to containers
     // TODO Add temporary ACLs to the resource so that it can be created, then link it to the container ?
     await ctx.call('triplestore.insert', {
-      resource: `<${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}>`,
-      webId
+      resource: `<${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}>`
     });
 
     try {
@@ -119,8 +118,7 @@ const Schema = {
     } catch (e) {
       // If there was an error inserting the resource, detach it from the container
       await ctx.call('triplestore.update', {
-        query: `DELETE WHERE { <${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> }`,
-        webId
+        query: `DELETE WHERE { <${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> }`
       });
 
       // Re-throw the error so that it's displayed by the API function

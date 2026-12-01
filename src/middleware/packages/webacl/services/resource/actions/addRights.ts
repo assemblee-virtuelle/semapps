@@ -136,7 +136,6 @@ export const action = {
 
     await ctx.call('triplestore.insert', {
       resource: addRequest,
-      webId: 'system',
       graphName: this.settings.graphName
     });
 

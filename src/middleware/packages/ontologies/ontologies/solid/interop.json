@@ -9,6 +9,9 @@
     "interop:accessMode": {
       "@type": "@id"
     },
+    "interop:creatorAccessMode": {
+      "@type": "@id"
+    },
     "interop:accessScenario": {
       "@type": "@id"
     },

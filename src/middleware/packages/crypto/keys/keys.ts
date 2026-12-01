@@ -612,8 +612,7 @@ const KeysService = {
             WHERE {
               ?privateKey <http://www.w3.org/2000/01/rdf-schema#seeAlso> <${publicKeyUri}> .
             }
-          `,
-          webId: 'system'
+          `
         });
 
         return queryResult[0]?.privateKey?.value;

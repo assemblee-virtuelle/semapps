@@ -74,6 +74,10 @@ const Schema = {
     // We don't want to update or delete resources with IDs
     oldTriples = this.filterOtherNamedNodes(oldTriples, resourceUri);
     newTriples = this.filterOtherNamedNodes(newTriples, resourceUri);
+    if (webId !== 'system') {
+      oldTriples = this.filterCreator(oldTriples, resourceUri);
+      newTriples = this.filterCreator(newTriples, resourceUri);
+    }
 
     // blank nodes are convert to variable for sparql query (?variable)
     oldTriples = this.convertBlankNodesToVars(oldTriples);
@@ -111,8 +115,7 @@ const Schema = {
       query += ` }`;
 
       await ctx.call('triplestore.update', {
-        query,
-        webId
+        query
       });
 
       // Get the new data, with the same formatting as the old data

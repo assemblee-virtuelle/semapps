@@ -509,4 +509,31 @@ describe('Collections', () => {
       ).rejects.toThrow();
     });
   });
+
+  describe('Permissions', () => {
+    test('A collection can only be read with the read right', async () => {
+      const ownerUri = 'http://localhost:3000/users/owner';
+      const privateCollectionUri = await broker.call('activitypub.collection.post', {
+        resource: { type: 'Collection', summary: 'My private collection' },
+        contentType: MIME_TYPES.JSON,
+        permissions: { user: { uri: ownerUri, read: true, write: true } },
+        webId: 'system'
+      });
+
+      await expect(
+        broker.call('activitypub.collection.get', { resourceUri: privateCollectionUri, webId: ownerUri })
+      ).resolves.toMatchObject({ id: privateCollectionUri });
+
+      await expect(
+        broker.call('activitypub.collection.get', {
+          resourceUri: privateCollectionUri,
+          webId: 'http://localhost:3000/users/other'
+        })
+      ).rejects.toMatchObject({ code: 403 });
+
+      await expect(
+        broker.call('activitypub.collection.get', { resourceUri: privateCollectionUri, webId: 'anon' })
+      ).rejects.toMatchObject({ code: 403 });
+    });
+  });
 });

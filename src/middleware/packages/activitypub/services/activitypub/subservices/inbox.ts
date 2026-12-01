@@ -175,8 +175,7 @@ const InboxService = {
             }
             ORDER BY ?published
           `,
-          accept: MIME_TYPES.JSON,
-          webId: 'system'
+          accept: MIME_TYPES.JSON
         });
 
         const activities = [];

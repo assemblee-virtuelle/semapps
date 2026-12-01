@@ -4,14 +4,15 @@ const getResourceUri = (params: any) => params.resourceUri || params.resource?.i
 
 const checks: Record<string, (params: any) => Check> = {
   'ldp.resource.get': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Read' }),
-  'ldp.resource.put': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Write' }),
+  'ldp.resource.put': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Update' }),
   'ldp.resource.patch': params => ({
     uri: params.resourceUri,
     type: 'resource',
-    mode: params.triplesToRemove?.length > 0 ? 'acl:Write' : 'acl:Append'
+    mode: params.triplesToRemove?.length > 0 ? 'acl:Update' : 'acl:Append'
   }),
-  'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Write' }),
-  'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Append' }),
+  'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Delete' }),
+  'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Create' }),
+  'ldp.container.delete': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Delete' }),
   'ldp.container.patch': params => ({
     uri: params.containerUri,
     type: 'container',
@@ -31,29 +32,14 @@ const PermissionsMiddleware = () => ({
 
     return async (ctx: any) => {
       const webId = ctx.params.webId || ctx.meta.webId || 'anon';
-      if (webId === 'system') {
-        if (action.name === 'ldp.resource.get') ctx.params.aclVerified = true;
-        return next(ctx);
-      }
+      if (webId === 'system') return next(ctx);
 
       const { uri, type, mode } = getCheck(ctx.params)!;
 
-      // Remote resources are not protected by the authorizers
-      if (await ctx.call('ldp.remote.isRemote', { resourceUri: uri })) {
-        // WebACL are not activated in the mirror graph
-        if (
-          action.name === 'ldp.resource.get' &&
-          (await ctx.call('ldp.remote.getGraph', { resourceUri: uri })) === 'http://semapps.org/mirror'
-        ) {
-          ctx.params.aclVerified = true;
-        }
-        return next(ctx);
-      }
+      // Remote resources are not checked here (stored copies are checked by ldp.remote.getStored)
+      if (await ctx.call('ldp.remote.isRemote', { resourceUri: uri })) return next(ctx);
 
       await ctx.call('permissions.check', { uri, type, mode, webId });
-
-      // The triplestore can then be queried without checking the permissions again
-      if (action.name === 'ldp.resource.get') ctx.params.aclVerified = true;
 
       return next(ctx);
     };

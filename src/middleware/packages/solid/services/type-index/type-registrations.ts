@@ -324,8 +324,7 @@ const TypeRegistrationsSchema = {
               ?typeIndex <http://www.w3.org/ns/solid/terms#hasTypeRegistration> <${resourceUri}> . 
             }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         return res;

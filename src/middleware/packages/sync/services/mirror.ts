@@ -152,7 +152,6 @@ const MirrorSchema = {
           try {
             const resourceUri = single.s.value;
             await this.broker.call('triplestore.update', {
-              webId: 'system',
               query: `DELETE WHERE { GRAPH <${this.settings.graphName}> { 
               <${resourceUri}> <http://semapps.org/ns/core#singleMirroredResource> ?q. } }`
             });

@@ -32,8 +32,7 @@ const Schema = {
     const oldData = await this.actions.getStored({ resourceUri, webId }, { parentCtx: ctx });
 
     await ctx.call('triplestore.update', {
-      query: buildDeleteResourceQuery(resourceUri, graphName),
-      webId: 'system'
+      query: buildDeleteResourceQuery(resourceUri, graphName)
     });
 
     // Detach from all containers with the mirrored resource

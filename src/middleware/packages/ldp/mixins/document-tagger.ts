@@ -43,8 +43,7 @@ const Schema = {
         if (triples.length > 0) {
           await ctx.call('triplestore.insert', {
             resource: triples.join('\n'),
-            dataset: this.settings.podProvider ? dataset || getDatasetFromUri(resourceUri) : undefined,
-            webId: 'system'
+            dataset: this.settings.podProvider ? dataset || getDatasetFromUri(resourceUri) : undefined
           });
         }
       }
@@ -62,8 +61,7 @@ const Schema = {
             }> "${now.toISOString()}"^^<http://www.w3.org/2001/XMLSchema#dateTime> }
             WHERE { <${resourceUri}> <${this.settings.documentPredicates.updated}> ?updated }
           `,
-          dataset: this.settings.podProvider ? dataset || getDatasetFromUri(resourceUri) : undefined,
-          webId: 'system'
+          dataset: this.settings.podProvider ? dataset || getDatasetFromUri(resourceUri) : undefined
         });
       }
     }
