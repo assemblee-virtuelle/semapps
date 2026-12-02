@@ -33,8 +33,8 @@ const ObjectsWatcherMiddleware = (config = {}) => {
   const getActor = async (ctx: any, resourceUri: any) => {
     if (podProvider) {
       const url = new URL(resourceUri);
-      const podOwnerUri = `${url.origin}/${url.pathname.split('/')[1]}`;
-      return await ctx.call('activitypub.actor.awaitCreateComplete', { actorUri: podOwnerUri });
+      const podWebId = `${url.origin}/${url.pathname.split('/')[1]}`;
+      return await ctx.call('activitypub.actor.awaitCreateComplete', { actorUri: podWebId });
     }
     return relayActor;
   };
