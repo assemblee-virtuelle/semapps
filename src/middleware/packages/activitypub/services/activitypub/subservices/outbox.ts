@@ -157,6 +157,9 @@ const OutboxService = {
         const recipients = await ctx.call('activitypub.activity.getRecipients', { activity });
 
         for (const recipientUri of recipients) {
+          // Actors shouldn't have their own activities delivered to themselves (ActivityPub 7.1)
+          if (recipientUri === activity.actor) continue;
+
           if (this.isLocalActor(recipientUri)) {
             const account = await ctx.call('auth.account.findByWebId', { webId: recipientUri });
             if (account) {

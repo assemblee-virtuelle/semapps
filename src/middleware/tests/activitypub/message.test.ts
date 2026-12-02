@@ -1,7 +1,9 @@
 import waitForExpect from 'wait-for-expect';
 import { OBJECT_TYPES, ACTIVITY_TYPES } from '@semapps/activitypub';
 import { MIME_TYPES } from '@semapps/mime-types';
+import { arrayOf } from '@semapps/ldp';
 import initialize from './initialize.ts';
+import { wait } from '../utils.ts';
 
 jest.setTimeout(70000);
 const NUM_USERS = 2;
@@ -116,6 +118,42 @@ describe.each(['single-server', 'multi-server'])('In mode %s, exchange messages'
           content: "I'm fine, what about you ?"
         }
       });
+    });
+  });
+
+  test('Alice replies to her own message, which is not delivered to herself', async () => {
+    const createActivity = await alice.call('activitypub.outbox.post', {
+      collectionUri: alice.outbox,
+      '@context': 'https://www.w3.org/ns/activitystreams',
+      type: OBJECT_TYPES.NOTE,
+      attributedTo: alice.id,
+      content: 'Answering to myself',
+      inReplyTo: aliceMessageUri,
+      to: [alice.id, 'as:Public']
+    });
+
+    // @ts-expect-error
+    await waitForExpect(async () => {
+      const replies = await alice.call('activitypub.collection.get', {
+        resourceUri: `${aliceMessageUri}/replies`,
+        accept: MIME_TYPES.JSON
+      });
+      expect(arrayOf(replies.items).map((item: any) => item.id)).toContain(createActivity.object.id);
+    });
+
+    // Local delivery is not awaited in tests
+    await wait(2000);
+
+    await expect(
+      alice.call('activitypub.collection.includes', { collectionUri: alice.inbox, itemUri: createActivity.id })
+    ).resolves.toBeFalsy();
+
+    await alice.call('activitypub.outbox.post', {
+      collectionUri: alice.outbox,
+      '@context': 'https://www.w3.org/ns/activitystreams',
+      type: ACTIVITY_TYPES.DELETE,
+      object: createActivity.object.id,
+      to: [alice.id, 'as:Public']
     });
   });
 
