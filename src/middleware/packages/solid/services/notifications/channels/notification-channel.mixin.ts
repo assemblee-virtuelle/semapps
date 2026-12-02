@@ -118,13 +118,9 @@ const Schema = {
         if (!exists) throw new E.BadRequestError('Cannot watch non-existing resource');
 
         // Ensure topic can be watched by the authenticated agent
-        const rights = await ctx.call('webacl.resource.hasRights', {
-          resourceUri: topic,
-          rights: { read: true },
-          webId
-        });
+        const canRead = await ctx.call('permissions.has', { uri: topic, mode: 'acl:Read', webId });
         // TODO: Should a client without read rights know about the existence of that resource?
-        if (!rights.read) throw new E.ForbiddenError('You need acl:Read rights on the resource');
+        if (!canRead) throw new E.ForbiddenError('You need acl:Read rights on the resource');
 
         // The Pod of the topic, where persisted channels are stored
         // @ts-expect-error TS(2345): Argument of type 'string | undefined' is not assig... Remove this comment to see the full error message
