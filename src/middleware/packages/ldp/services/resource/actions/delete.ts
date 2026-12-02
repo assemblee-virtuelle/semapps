@@ -59,6 +59,8 @@ const Schema = {
       dataset: ctx.meta.dataset
     };
 
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateResource', { resourceUri, dataset: ctx.meta.dataset });
+
     if (!ctx.meta.skipEmitEvent) {
       ctx.emit('ldp.resource.deleted', returnValues, { meta: { webId: null, dataset: null } });
     }

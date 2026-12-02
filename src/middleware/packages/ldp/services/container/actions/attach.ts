@@ -43,6 +43,8 @@ const Schema = {
       dataset: ctx.meta.dataset
     };
 
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateContainer', { containerUri });
+
     if (!isRemoteContainer && !ctx.meta.skipEmitEvent) {
       ctx.emit('ldp.container.attached', returnValues, { meta: { webId: null, dataset: null } });
     }

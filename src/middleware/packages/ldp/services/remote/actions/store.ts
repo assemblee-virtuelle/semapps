@@ -80,6 +80,7 @@ const Schema = {
 
     // Clear the cache before returning, even if no event is emitted, so that the stored resource is never stale
     await this.invalidateStored(resourceUri);
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateResource', { resourceUri, dataset });
 
     if (!ctx.meta.skipEmitEvent) {
       ctx.emit(

@@ -36,6 +36,8 @@ const Schema = {
       webId
     };
 
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateContainer', { containerUri });
+
     if (!ctx.meta.skipEmitEvent) {
       ctx.emit('ldp.container.deleted', returnValues, { meta: { webId: null, dataset: null } });
     }
