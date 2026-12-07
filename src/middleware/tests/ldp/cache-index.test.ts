@@ -86,4 +86,69 @@ describe.each([
     }
     expect((await getStored(otherUri))['pair:label']).toBe('Changed');
   });
+
+  test('A result computed before an invalidation is not cached', async () => {
+    const uri = 'https://remote.example/slow';
+    let value = 'old';
+    let gate: Promise<void> | undefined;
+    let open: () => void = () => {};
+
+    broker.createService({
+      name: 'slow',
+      actions: {
+        get: {
+          cache: { keys: ['resourceUri'] },
+          async handler() {
+            const result = value;
+            if (gate) await gate;
+            return result;
+          }
+        }
+      }
+    });
+    await broker.waitForServices('slow');
+
+    gate = new Promise<void>(resolve => (open = resolve));
+    const pending = broker.call('slow.get', { resourceUri: uri });
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    // The resource is modified while the old value is being computed
+    value = 'new';
+    await broker.cacher.cleanByUri('slow.get', uri);
+    gate = undefined;
+    open();
+
+    await expect(pending).resolves.toBe('old');
+    await expect(broker.call('slow.get', { resourceUri: uri })).resolves.toBe('new');
+  });
+
+  test('An async enabled function is awaited', async () => {
+    let calls = 0;
+    broker.createService({
+      name: 'conditional',
+      actions: {
+        get: {
+          cache: {
+            async enabled(ctx: any) {
+              return ctx.params.resourceUri.endsWith('/cached');
+            },
+            keys: ['resourceUri']
+          },
+          handler() {
+            calls += 1;
+            return calls;
+          }
+        }
+      }
+    });
+    await broker.waitForServices('conditional');
+
+    for (const uri of ['https://remote.example/cached', 'https://remote.example/not-cached']) {
+      await broker.call('conditional.get', { resourceUri: uri });
+      // Moleculer doesn't wait for the result to be cached
+      await new Promise(resolve => setTimeout(resolve, 100));
+      await broker.call('conditional.get', { resourceUri: uri });
+    }
+    expect(calls).toBe(3);
+  });
 });

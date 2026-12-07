@@ -1,9 +1,15 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import moleculer from 'moleculer';
 const { Cachers } = moleculer;
 
 let cacher: any;
+let brokerCacher: any;
 
 const INDEX_PREFIX = 'index:';
+const GENERATION_PREFIX = 'generation:';
+
+// Generations of the indexes read by the action being computed
+const computing = new AsyncLocalStorage<Map<string, string | null>>();
 
 /**
  * Return the index of a cache key, made of the action name and the first key param (if it is an URI).
@@ -27,11 +33,23 @@ const getIndexName = (key: string) => {
 const addIndex = (cacher: any) => {
   const isRedis = !!cacher.client;
   const memoryIndexes = new Map<string, Set<string>>();
+  const memoryGenerations = new Map<string, string>();
+
+  // Incremented each time the keys of an index are cleaned
+  cacher.getGeneration = async (indexName: string) =>
+    isRedis
+      ? cacher.client.get(cacher.prefix + GENERATION_PREFIX + indexName)
+      : (memoryGenerations.get(indexName) ?? null);
 
   const originalSet = cacher.set.bind(cacher);
   cacher.set = async (key: string, data: any, ttl?: number) => {
-    const result = await originalSet(key, data, ttl);
     const indexName = getIndexName(key);
+    const generations = computing.getStore();
+    // Don't cache a result computed before the resource was modified
+    if (indexName && generations?.has(indexName)) {
+      if ((await cacher.getGeneration(indexName)) !== generations.get(indexName)) return;
+    }
+    const result = await originalSet(key, data, ttl);
     if (indexName) {
       if (isRedis) {
         const indexKey = cacher.prefix + indexName;
@@ -53,9 +71,16 @@ const addIndex = (cacher: any) => {
     const indexName = `${INDEX_PREFIX}${actionName}:${uri}`;
     if (isRedis) {
       const indexKey = cacher.prefix + indexName;
+      const generationKey = cacher.prefix + GENERATION_PREFIX + indexName;
       const keys: string[] = await cacher.client.smembers(indexKey);
-      await cacher.client.del(indexKey, ...keys.map(key => cacher.prefix + key));
+      const pipeline = cacher.client
+        .pipeline()
+        .incr(generationKey)
+        .del(indexKey, ...keys.map(key => cacher.prefix + key));
+      if (cacher.opts.ttl) pipeline.expire(generationKey, cacher.opts.ttl);
+      await pipeline.exec();
     } else {
+      memoryGenerations.set(indexName, String(Number(memoryGenerations.get(indexName) || 0) + 1));
       const keys = memoryIndexes.get(indexName);
       if (keys?.size) await cacher.del([...keys]);
       memoryIndexes.delete(indexName);
@@ -74,6 +99,7 @@ const CacherMiddleware = (opts: any) => ({
       broker.cacher = Cachers.resolve(opts);
       broker.cacher.init(broker);
       addIndex(broker.cacher);
+      brokerCacher = broker.cacher;
       cacher = broker.cacher.middleware();
     }
   },
@@ -85,8 +111,27 @@ const CacherMiddleware = (opts: any) => ({
   //   }
   // },
   localAction(next: any, action: any) {
-    if (cacher) {
-      return cacher.localAction(next, action);
+    if (cacher && action.cache) {
+      const { keys, keygen, enabled } = typeof action.cache === 'object' ? action.cache : ({} as any);
+
+      // Remember the generation of the index before computing the result, so that the result is not
+      // cached if the resource is modified meanwhile (Moleculer would put it in cache after the invalidation)
+      const nextWithGeneration = async (ctx: any) => {
+        const generations = computing.getStore();
+        const indexName = getIndexName(brokerCacher.getCacheKey(action.name, ctx.params, ctx.meta, keys, keygen));
+        if (generations && indexName) generations.set(indexName, await brokerCacher.getGeneration(indexName));
+        return next(ctx);
+      };
+
+      // Moleculer doesn't wait for an async `enabled` function, so the cache would always be enabled
+      const cachedAction = cacher.localAction(
+        nextWithGeneration,
+        typeof enabled === 'function' ? { ...action, cache: { ...action.cache, enabled: true } } : action
+      );
+      return async (ctx: any) => {
+        if (typeof enabled === 'function' && !(await enabled.call(ctx.service, ctx))) return next(ctx);
+        return computing.run(new Map(), () => cachedAction(ctx));
+      };
     }
     return next;
   }
