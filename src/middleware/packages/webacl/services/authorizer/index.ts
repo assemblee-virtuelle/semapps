@@ -15,9 +15,6 @@ const MODES_RIGHTS: Record<string, string[]> = {
 
 const WebAclAuthorizerSchema = {
   name: 'webacl.authorizer' as const,
-  settings: {
-    podProvider: false
-  },
   dependencies: ['permissions'],
   async started() {
     await this.broker.call('permissions.addAuthorizer', { actionName: `${this.name}.hasPermission` });
@@ -27,12 +24,6 @@ const WebAclAuthorizerSchema = {
       async handler(ctx) {
         const { uri, type, mode, webId } = ctx.params;
         if (type !== 'resource' && type !== 'container') return undefined;
-
-        // The owner of a Pod has all rights on it
-        // End with a trailing slash, otherwise "bob" will have access to the pod of "bobby" !
-        if (this.settings.podProvider && webId !== 'anon' && (uri === webId || uri.startsWith(`${webId}/`))) {
-          return true;
-        }
 
         const rightsToCheck = MODES_RIGHTS[mode];
         const rights: any = await ctx.call('webacl.resource.hasRights', {

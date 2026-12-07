@@ -37,10 +37,7 @@ const WebaclSchema = {
       }
     });
 
-    this.broker.createService({
-      mixins: [WebAclAuthorizerService],
-      settings: { podProvider }
-    });
+    this.broker.createService({ mixins: [WebAclAuthorizerService] });
 
     // Only create this service if a cacher is defined
     if (this.broker.cacher) {
