@@ -157,6 +157,8 @@ const ActorService = {
           },
           dataset
         });
+
+        if (this.broker.cacher) await ctx.call('ldp.cache.invalidateResource', { resourceUri: actorUri, dataset });
       }
     },
 

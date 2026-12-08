@@ -43,6 +43,8 @@ const addIndex = (cacher: any) => {
 
   const originalSet = cacher.set.bind(cacher);
   cacher.set = async (key: string, data: any, ttl?: number) => {
+    // The serializer of the Redis cacher crashes the process on undefined
+    if (data === undefined) return;
     const indexName = getIndexName(key);
     const generations = computing.getStore();
     // Don't cache a result computed before the resource was modified
@@ -62,6 +64,10 @@ const addIndex = (cacher: any) => {
         if (!memoryIndexes.has(indexName)) memoryIndexes.set(indexName, new Set());
         memoryIndexes.get(indexName)!.add(key);
       }
+      // Moleculer doesn't wait for the set, so a clean may have run before the key was indexed
+      if (generations?.has(indexName)) {
+        if ((await cacher.getGeneration(indexName)) !== generations.get(indexName)) await cacher.del(key);
+      }
     }
     return result;
   };
@@ -72,13 +78,18 @@ const addIndex = (cacher: any) => {
     if (isRedis) {
       const indexKey = cacher.prefix + indexName;
       const generationKey = cacher.prefix + GENERATION_PREFIX + indexName;
-      const keys: string[] = await cacher.client.smembers(indexKey);
-      const pipeline = cacher.client
-        .pipeline()
-        .incr(generationKey)
-        .del(indexKey, ...keys.map(key => cacher.prefix + key));
+      // Incremented before reading the index: a key indexed after this read will see the new generation
+      const pipeline = cacher.client.pipeline().incr(generationKey);
       if (cacher.opts.ttl) pipeline.expire(generationKey, cacher.opts.ttl);
       await pipeline.exec();
+      const keys: string[] = await cacher.client.smembers(indexKey);
+      if (keys.length > 0) {
+        await cacher.client
+          .pipeline()
+          .srem(indexKey, ...keys)
+          .del(...keys.map(key => cacher.prefix + key))
+          .exec();
+      }
     } else {
       memoryGenerations.set(indexName, String(Number(memoryGenerations.get(indexName) || 0) + 1));
       const keys = memoryIndexes.get(indexName);
