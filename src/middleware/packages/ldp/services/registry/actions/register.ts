@@ -20,6 +20,7 @@ const Schema = {
     // @ts-expect-eslugParts(rror TS(2322): Type '{ type: "object"; }' is not assignable to ty... Remove this comment to see the full error message
     permissions: { type: 'multi', rules: [{ type: 'object' }, { type: 'function' }], optional: true },
     newResourcesPermissions: { type: 'multi', rules: [{ type: 'object' }, { type: 'function' }], optional: true },
+    publicRead: { type: 'multi', rules: [{ type: 'boolean' }, { type: 'function' }], optional: true },
     controlledActions: { type: 'object', optional: true },
     readOnly: { type: 'boolean', optional: true },
     typeIndex: { type: 'string', optional: true }

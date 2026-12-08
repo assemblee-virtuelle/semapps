@@ -54,9 +54,6 @@ const addRightsToNewUser = async (ctx: any, userUri: any) => {
       webId: 'system',
       resourceUri: userUri,
       newRights: {
-        anon: {
-          read: true
-        },
         user: {
           uri: userUri,
           read: true,

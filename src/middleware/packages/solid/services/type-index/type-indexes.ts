@@ -1,4 +1,4 @@
-import { ControlledContainerMixin, DereferenceMixin, delay, arrayOf } from '@semapps/ldp';
+import { ControlledContainerMixin, DereferenceMixin, delay, arrayOf, getDatasetFromUri } from '@semapps/ldp';
 import { solid, skos, apods } from '@semapps/ontologies';
 import { MIME_TYPES } from '@semapps/mime-types';
 import rdf from '@rdfjs/data-model';
@@ -12,6 +12,13 @@ const TypeIndexesSchema = {
     acceptedTypes: ['solid:TypeIndex'],
     permissions: {},
     newResourcesPermissions: {},
+    publicRead: (resourceUri: string, ctx: any) =>
+      ctx.call('triplestore.query', {
+        query: `ASK { <${resourceUri}> a <http://www.w3.org/ns/solid/terms#ListedDocument> }`,
+        accept: MIME_TYPES.JSON,
+        dataset: getDatasetFromUri(resourceUri),
+        webId: 'system'
+      }),
     excludeFromMirror: true,
     activateTombstones: false,
     // DereferenceMixin settings
@@ -44,17 +51,6 @@ const TypeIndexesSchema = {
           },
           { parentCtx: ctx }
         );
-
-        // Give anonymous read permission
-        await ctx.call('webacl.resource.addRights', {
-          resourceUri: indexUri,
-          additionalRights: {
-            anon: {
-              read: true
-            }
-          },
-          webId: 'system'
-        });
 
         await ctx.call('ldp.resource.patch', {
           resourceUri: webId,
