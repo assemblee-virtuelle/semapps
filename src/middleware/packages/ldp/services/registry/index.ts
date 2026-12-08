@@ -1,7 +1,9 @@
 import urlJoin from 'url-join';
+import { cleanCacheByUri } from '../../utils.ts';
 import type { ServiceSchema } from 'moleculer';
 import getByTypeAction from './actions/getByType.ts';
 import getByUriAction from './actions/getByUri.ts';
+import getContainerUriAction from './actions/getContainerUri.ts';
 import getUriAction from './actions/getUri.ts';
 import listAction from './actions/list.ts';
 import registerAction from './actions/register.ts';
@@ -19,6 +21,7 @@ const LdpRegistrySchema = {
   actions: {
     getByType: getByTypeAction,
     getByUri: getByUriAction,
+    getContainerUri: getContainerUriAction,
     getUri: getUriAction,
     list: listAction,
     register: registerAction
@@ -37,6 +40,13 @@ const LdpRegistrySchema = {
     }
   },
   events: {
+    'ldp.resource.deleted': {
+      async handler(ctx: any) {
+        if (this.broker.cacher) {
+          await cleanCacheByUri(this.broker.cacher, `${this.name}.getContainerUri`, ctx.params.resourceUri);
+        }
+      }
+    },
     'webid.created': {
       async handler(ctx) {
         const { webId } = ctx.params;

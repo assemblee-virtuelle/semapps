@@ -97,7 +97,7 @@ const LdpSchema = {
     this.broker.createService({ mixins: [PermissionsService] });
 
     // @ts-expect-error
-    this.broker.createService({ mixins: [PublicAuthorizerService], settings: { baseUrl, podProvider } });
+    this.broker.createService({ mixins: [PublicAuthorizerService] });
 
     // @ts-expect-error
     this.broker.createService({ mixins: [LdpLinkHeaderService] });
