@@ -6,7 +6,7 @@ This service allows you to backup the triples in a given dataset, as well as the
 
 ## Features
 
-- Backup Fuseki datasets and uploaded files
+- Backup datasets and uploaded files
 - Choose copy method: Rsync, FTP or filesystem (copy to another directory)
 - Setup a cron to automatically launch the rsync operation
 
@@ -42,7 +42,7 @@ module.exports = {
   mixins: [BackupService],
   settings: {
     localServer: {
-      fusekiBase: '/absolute/path/to/fuseki-base/',
+      triplestoreDir: '/absolute/path/to/triplestore/data/',
       otherDirsPaths: {
         uploads: path.resolve(__dirname, '../uploads')
       }
@@ -66,13 +66,14 @@ module.exports = {
 
 ## Service settings
 
-| Property                     | Type                     | Default | Description                                                                  |
-| ---------------------------- | ------------------------ | ------- | ---------------------------------------------------------------------------- |
-| `localServer.fusekiBase`     | `[String]`               |         | Absolute path to the Fuseki backups and other directories you want to backup |
-| `localServer.otherDirsPaths` | `Record<string, string>` |         | Other directories to back up with the keys as the backup dir names.          |
-| `copyMethod`                 | `[String]`               | "rsync" | Copy method ("rsync", "ftp" or "fs")                                         |
-| `remoteServer`               | `[Object]`               |         | Information to connect to the remote server (see above)                      |
-| `cronJob`                    | `[Object]`               |         | Information for the automatic backups (see above)                            |
+| Property                            | Type                     | Default | Description                                                                      |
+| ----------------------------------- | ------------------------ | ------- | -------------------------------------------------------------------------------- |
+| `localServer.triplestoreDir`        | `[String]`               |         | Absolute path to the data directory of the triplestore, which contains `backups` |
+| `localServer.otherDirsPaths`        | `Record<string, string>` |         | Other directories to back up with the keys as the backup dir names.              |
+| `copyMethod`                        | `[String]`               | "rsync" | Copy method ("rsync", "ftp" or "fs")                                             |
+| `deleteTriplestoreBackupsAfterCopy` | `[Boolean]`              | false   | Delete the backups of the triplestore once they have been copied                 |
+| `remoteServer`                      | `[Object]`               |         | Information to connect to the remote server (see above)                          |
+| `cronJob`                           | `[Object]`               |         | Information for the automatic backups (see above)                                |
 
 ## Actions
 
@@ -84,7 +85,7 @@ Calls `backupDatasets` and `backupOtherDirs`.
 
 ### `backupDatasets`
 
-Generate a compressed backup of all the existing datasets (through [Fuseki protocol](https://jena.apache.org/documentation/fuseki2/fuseki-server-protocol.html)), and rsync them with the remote server.
+Generate a compressed backup of all the existing datasets (through the [Fuseki protocol](https://jena.apache.org/documentation/fuseki2/fuseki-server-protocol.html)), and rsync them with the remote server.
 
 ### `backupOtherDirs`
 

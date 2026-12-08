@@ -13,6 +13,8 @@ const rdfParser = rdfparseModule.default ?? rdfparseModule;
 
 const { MoleculerError } = Errors;
 
+const DC_CREATOR = 'http://purl.org/dc/terms/creator';
+
 // TODO put each method in a different file (problems with "this" not working)
 export default {
   streamToFile(inputStream: any, filePath: any, maxSize: any) {
@@ -53,6 +55,12 @@ export default {
         // @ts-expect-error
         .on('end', () => resolve(res));
     });
+  },
+  // The creator of a resource is set by the server, as permissions may depend on it
+  filterCreator(triples: any, resourceUri: any) {
+    return triples.filter(
+      (triple: any) => !(triple.subject.value === resourceUri && triple.predicate.value === DC_CREATOR)
+    );
   },
   // Filter out triples whose subject is not the resource itself
   // We don't want to update or delete resources with IDs

@@ -1,6 +1,6 @@
 import urlJoin from 'url-join';
 import rdf from '@rdfjs/data-model';
-import { ControlledContainerMixin, arrayOf } from '@semapps/ldp';
+import { ControlledContainerMixin, arrayOf, getDatasetFromUri } from '@semapps/ldp';
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ServiceSchema } from 'moleculer';
 
@@ -11,6 +11,17 @@ const TypeRegistrationsSchema = {
     acceptedTypes: ['solid:TypeRegistration'],
     permissions: {},
     newResourcesPermissions: {},
+    // The registrations of the public type index
+    publicRead: (resourceUri: string, ctx: any) =>
+      ctx.call('triplestore.query', {
+        query: `
+          PREFIX solid: <http://www.w3.org/ns/solid/terms#>
+          ASK { ?index solid:hasTypeRegistration <${resourceUri}> ; a solid:ListedDocument }
+        `,
+        accept: MIME_TYPES.JSON,
+        dataset: getDatasetFromUri(resourceUri),
+        webId: 'system'
+      }),
     excludeFromMirror: true,
     activateTombstones: false
   },
@@ -74,19 +85,6 @@ const TypeRegistrationsSchema = {
             },
             { parentCtx: ctx }
           );
-
-          // Give anonymous read permission to public type registrations
-          if (!isPrivate) {
-            await ctx.call('webacl.resource.addRights', {
-              resourceUri: registrationUri,
-              additionalRights: {
-                anon: {
-                  read: true
-                }
-              },
-              webId: 'system'
-            });
-          }
 
           // Find the public or private TypeIndex linked with the WebId
           const indexUri = isPrivate
@@ -324,8 +322,7 @@ const TypeRegistrationsSchema = {
               ?typeIndex <http://www.w3.org/ns/solid/terms#hasTypeRegistration> <${resourceUri}> . 
             }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         return res;

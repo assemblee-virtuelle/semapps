@@ -14,8 +14,7 @@ export const action = {
         WITH <${this.settings.graphName}>
         DELETE { ?auth acl:agent <${webId}>  }
         WHERE { ?auth acl:agent <${webId}>  }
-      `,
-      webId: 'system'
+      `
     });
 
     ctx.emit(

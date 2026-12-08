@@ -80,7 +80,7 @@ const Schema = {
               // Ignore
             }
           }
-        } while (!resource || attempts > 30);
+        } while (!resource && attempts < 30);
 
         if (!resource) throw new Error(`Resource still had not been created after 30s`);
 
@@ -114,7 +114,7 @@ const Schema = {
     }
   },
   events: {
-    'auth.registered': {
+    'webid.created': {
       async handler(ctx) {
         if (this.settings.podProvider) {
           const { webId } = ctx.params;

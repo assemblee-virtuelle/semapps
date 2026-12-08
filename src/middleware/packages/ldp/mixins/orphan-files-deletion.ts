@@ -28,8 +28,7 @@ const Schema = {
                   FILTER(?s != <${containerUri}>)
                 }
               }
-            `,
-            webId: 'system'
+            `
           });
 
           this.logger.info(`OrphanFilesDeletion - Found ${results.length} orphan files`);

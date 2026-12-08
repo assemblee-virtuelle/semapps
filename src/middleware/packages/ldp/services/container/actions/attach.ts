@@ -33,7 +33,6 @@ const Schema = {
 
     await ctx.call('triplestore.insert', {
       resource: `<${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}>`,
-      webId,
       graphName: isRemoteContainer ? this.settings.mirrorGraphName : undefined
     });
 
@@ -43,6 +42,8 @@ const Schema = {
       webId,
       dataset: ctx.meta.dataset
     };
+
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateContainer', { containerUri });
 
     if (!isRemoteContainer && !ctx.meta.skipEmitEvent) {
       ctx.emit('ldp.container.attached', returnValues, { meta: { webId: null, dataset: null } });

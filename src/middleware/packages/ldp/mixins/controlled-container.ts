@@ -9,6 +9,7 @@ const Schema = {
     accept: MIME_TYPES.JSON,
     permissions: null,
     newResourcesPermissions: null,
+    publicRead: false,
     controlledActions: {},
     readOnly: false,
     excludeFromMirror: false,

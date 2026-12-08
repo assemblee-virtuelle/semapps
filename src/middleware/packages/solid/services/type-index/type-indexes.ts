@@ -1,4 +1,4 @@
-import { ControlledContainerMixin, DereferenceMixin, delay, arrayOf } from '@semapps/ldp';
+import { ControlledContainerMixin, DereferenceMixin, delay, arrayOf, getDatasetFromUri } from '@semapps/ldp';
 import { solid, skos, apods } from '@semapps/ontologies';
 import { MIME_TYPES } from '@semapps/mime-types';
 import rdf from '@rdfjs/data-model';
@@ -12,6 +12,13 @@ const TypeIndexesSchema = {
     acceptedTypes: ['solid:TypeIndex'],
     permissions: {},
     newResourcesPermissions: {},
+    publicRead: (resourceUri: string, ctx: any) =>
+      ctx.call('triplestore.query', {
+        query: `ASK { <${resourceUri}> a <http://www.w3.org/ns/solid/terms#ListedDocument> }`,
+        accept: MIME_TYPES.JSON,
+        dataset: getDatasetFromUri(resourceUri),
+        webId: 'system'
+      }),
     excludeFromMirror: true,
     activateTombstones: false,
     // DereferenceMixin settings
@@ -45,17 +52,6 @@ const TypeIndexesSchema = {
           { parentCtx: ctx }
         );
 
-        // Give anonymous read permission
-        await ctx.call('webacl.resource.addRights', {
-          resourceUri: indexUri,
-          additionalRights: {
-            anon: {
-              read: true
-            }
-          },
-          webId: 'system'
-        });
-
         await ctx.call('ldp.resource.patch', {
           resourceUri: webId,
           triplesToAdd: [
@@ -77,8 +73,8 @@ const TypeIndexesSchema = {
         if (!(await this.preferencesFileAvailable()))
           throw new Error(`The private type index requires the SolidPreferencesFile service`);
 
-        const preferencesUri = await ctx.call('solid-preferences-file.getResourceUri', { webId });
-        if (!preferencesUri) throw new Error(`No preferences file found for user ${webId}`);
+        // The preferences file may be created at the same time, on webid.created
+        const preferencesUri = await ctx.call('solid-preferences-file.waitForResourceCreation', { webId });
 
         const privateIndex = await this.actions.getPrivateIndex({ webId });
         if (privateIndex) throw new Error(`A private index already exist for user ${webId}`);
@@ -154,7 +150,7 @@ const TypeIndexesSchema = {
             // @ts-expect-error TS(18046): 'e' is of type 'unknown'.
             if (e.code !== 404) throw e;
           }
-        } while (!indexUri || attempts > 30);
+        } while (!indexUri && attempts < 30);
 
         if (!indexUri)
           throw new Error(
@@ -198,7 +194,7 @@ const TypeIndexesSchema = {
     }
   },
   events: {
-    'auth.registered': {
+    'webid.created': {
       async handler(ctx) {
         const { webId } = ctx.params;
 

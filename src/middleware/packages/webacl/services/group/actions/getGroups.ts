@@ -33,8 +33,7 @@ export const action = {
               ${agentSelector}
             } 
           }
-        `,
-        webId: 'system'
+        `
       });
 
       /// TODO: implement to find the groups the user has Read access to, via his membership of other groups (agentGroup)
@@ -48,8 +47,7 @@ export const action = {
             GRAPH <${this.settings.graphName}>
             { ?g a vcard:Group } 
           }
-        `,
-        webId: 'system'
+        `
       });
     }
 

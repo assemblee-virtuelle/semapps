@@ -17,8 +17,7 @@ const Schema = {
           <${containerUri}> ldp:contains ?resourceUri .
         }
       `,
-      accept: MIME_TYPES.JSON,
-      webId: 'system'
+      accept: MIME_TYPES.JSON
     });
 
     return result.map((node: any) => node.resourceUri.value);

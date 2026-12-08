@@ -54,11 +54,8 @@ export const action = {
 
     // check that the user has Control perm.
     // TODO: bypass this check if user is 'system' (use system as a super-admin) ?
-    const { control } = await ctx.call('webacl.resource.hasRights', {
-      resourceUri,
-      rights: { control: true },
-      webId
-    });
+    // Also checks the rights of the application, if any
+    const control = await ctx.call('permissions.has', { uri: resourceUri, mode: 'acl:Control', webId });
     if (!control) throw new MoleculerError('Access denied ! user must have Control permission', 403, 'ACCESS_DENIED');
 
     // filter out all the newRights that are not for the resource
@@ -115,8 +112,7 @@ export const action = {
 
     // we do the 2 calls in one, so it is in the same transaction, and will rollback in case of failure.
     await ctx.call('triplestore.update', {
-      query: `INSERT DATA { GRAPH <${this.settings.graphName}> { ${addRequest} } }; DELETE DATA { GRAPH <${this.settings.graphName}> { ${deleteRequest} } }`,
-      webId: 'system'
+      query: `INSERT DATA { GRAPH <${this.settings.graphName}> { ${addRequest} } }; DELETE DATA { GRAPH <${this.settings.graphName}> { ${deleteRequest} } }`
     });
 
     const defaultRightsUpdated =

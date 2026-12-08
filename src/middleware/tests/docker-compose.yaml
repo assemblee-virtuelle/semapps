@@ -1,10 +1,10 @@
 services:
-  fuseki_tests:
-    image: semapps/jena-fuseki-webacl
-    container_name: fuseki_tests
+  oxigraph_tests:
+    image: activitypods/oxigraph:1
+    container_name: oxigraph_tests
     restart: always
     volumes:
-      - ./data/fuseki_tests:/fuseki:z
+      - ./data/oxigraph_tests:/data:z
     ports:
       - '3040:3030'
     expose:

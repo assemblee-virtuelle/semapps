@@ -149,8 +149,7 @@ const KeysMigrationSchema = {
             <${webId}>  sec:publicKey  ?o .
             ?o ?p1 ?o1 .
           }
-        `,
-        webId: 'system'
+        `
       });
     },
     // Add keys to container / create new keys where missing.

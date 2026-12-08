@@ -16,8 +16,7 @@ const Schema = {
         }
       `,
       accept: MIME_TYPES.JSON,
-      dataset: ctx.params.dataset,
-      webId: 'system'
+      dataset: ctx.params.dataset
     });
 
     return result.map((node: any) => node.containerUri.value);
