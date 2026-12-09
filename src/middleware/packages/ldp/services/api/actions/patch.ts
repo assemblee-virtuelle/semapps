@@ -54,7 +54,8 @@ export default async function patch(this: any, ctx: any) {
 
         await ctx.call('ldp.container.patch', {
           containerUri: uri,
-          sparqlUpdate: body
+          triplesToAdd,
+          triplesToRemove
         });
       } else {
         /*

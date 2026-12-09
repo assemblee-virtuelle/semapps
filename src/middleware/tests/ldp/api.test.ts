@@ -222,6 +222,34 @@ describe('LDP handling through API', () => {
     });
   });
 
+  test('Patch container', async () => {
+    const container2Uri = urlJoin(CONFIG.HOME_URL!, 'resources2');
+    const getContainedUris = async () => {
+      const { json } = await fetchServer(container2Uri);
+      return [json['ldp:contains'] || []].flat().map((r: any) => r.id || r['@id'] || r);
+    };
+
+    await expect(
+      fetchServer(container2Uri, {
+        method: 'PATCH',
+        body: `INSERT DATA { <${container2Uri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> . }`,
+        headers: new fetch.Headers({ 'Content-Type': 'application/sparql-update' })
+      })
+    ).resolves.toMatchObject({ status: 204 });
+
+    await expect(getContainedUris()).resolves.toContain(resourceUri);
+
+    await expect(
+      fetchServer(container2Uri, {
+        method: 'PATCH',
+        body: `DELETE DATA { <${container2Uri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> . }`,
+        headers: new fetch.Headers({ 'Content-Type': 'application/sparql-update' })
+      })
+    ).resolves.toMatchObject({ status: 204 });
+
+    await expect(getContainedUris()).resolves.not.toContain(resourceUri);
+  });
+
   test('Delete resource', async () => {
     await expect(
       fetchServer(resourceUri, {
