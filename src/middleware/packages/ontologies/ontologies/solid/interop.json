@@ -164,6 +164,9 @@
     },
     "interop:targetStorage": {
       "@type": "@id"
+    },
+    "interop:shareWith": {
+      "@type": "@id"
     }
   }
 }
