@@ -3,14 +3,12 @@ const E = moleculerWeb.Errors;
 import { ControlledContainerMixin } from '@semapps/ldp';
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ServiceSchema } from 'moleculer';
-import setRightsHandler from './activity-handlers/setRightsHandler.ts';
 import { objectCurrentToId, objectIdToCurrent, arrayOf } from '../../../utils.ts';
 import { PUBLIC_URI, FULL_ACTIVITY_TYPES } from '../../../constants.ts';
-import ActivitiesHandlerMixin from '../../../mixins/activities-handler.ts';
 
 const ActivityService = {
   name: 'activitypub.activity' as const,
-  mixins: [ControlledContainerMixin, ActivitiesHandlerMixin],
+  mixins: [ControlledContainerMixin],
   settings: {
     baseUri: null,
     podProvider: false,
@@ -122,9 +120,6 @@ const ActivityService = {
         return objectCurrentToId(res);
       }
     }
-  },
-  activities: {
-    setRights: setRightsHandler
   }
 } satisfies ServiceSchema;
 

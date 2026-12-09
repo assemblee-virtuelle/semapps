@@ -4,6 +4,7 @@ import { as, sec } from '@semapps/ontologies';
 import type { ServiceSchema } from 'moleculer';
 import ActorService from './subservices/actor.ts';
 import ActivityService from './subservices/activity.ts';
+import AuthorizerService from './subservices/authorizer.ts';
 import ApiService from './subservices/api.ts';
 import CollectionService from './subservices/collection/index.ts';
 import FollowService from './subservices/follow.ts';
@@ -100,6 +101,15 @@ const ActivityPubService = {
         baseUri,
         podProvider,
         path: activitiesPath
+      }
+    });
+
+    // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "activitypub.a... Remove this comment to see the full error message
+    this.broker.createService({
+      mixins: [AuthorizerService],
+      settings: {
+        baseUri,
+        podProvider
       }
     });
 
