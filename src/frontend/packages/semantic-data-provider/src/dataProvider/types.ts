@@ -18,7 +18,7 @@ export type Container = {
   [k: string]: any;
 };
 
-type DataServerConfig = {
+export type DataServerConfig = {
   /** Server base url */
   baseUrl: string;
 
@@ -28,8 +28,11 @@ type DataServerConfig = {
   /** True if this is the server where users are authenticated */
   authServer?: boolean;
 
-  /** True if the server is a pod */
+  /** True if the server is the pod of the user */
   pod?: boolean;
+
+  /** True if the server was added with addPodServer. It is only used if its key is given explicitly. */
+  onDemand?: boolean;
 
   containers: Container[];
 
@@ -142,6 +145,10 @@ export type SemanticDataProvider = DataProvider & {
   getDataset: () => Promise<ConnectedLdoDataset<SolidConnectedPlugin[]>>;
   getConfig: () => Promise<RuntimeConfiguration>;
   refreshConfig: () => Promise<RuntimeConfiguration>;
+  /** Add the data server of another pod than the user's one (e.g. a group), with the containers that can be read */
+  addPodServer: (webId: string) => Promise<RuntimeConfiguration>;
+  /** Call the listener each time the configuration changes. Resolve with a function to remove the listener. */
+  onConfigChange: (listener: (config: RuntimeConfiguration) => void) => Promise<() => void>;
   uploadFile: (rawFile: File) => Promise<string | null>;
   expandTypes: (types: string[]) => Promise<string[]>;
 };

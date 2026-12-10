@@ -5,17 +5,25 @@ import { Configuration, SemanticDataProvider } from '../dataProvider/types';
 const useDataProviderConfig = (): Configuration | undefined => {
   const dataProvider = useDataProvider<SemanticDataProvider>();
   const [config, setConfig] = useState<Configuration>();
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && !config) {
-      setIsLoading(true);
-      dataProvider.getConfig().then(c => {
-        setConfig(c);
-        setIsLoading(false);
-      });
-    }
-  }, [dataProvider, setConfig, config, setIsLoading, isLoading]);
+    let unsubscribe: (() => void) | undefined;
+    let unmounted = false;
+
+    dataProvider.getConfig().then(c => {
+      if (!unmounted) setConfig(c);
+    });
+    // Updated when pods are added or when the user logs in or out
+    dataProvider.onConfigChange(setConfig).then(u => {
+      if (unmounted) u();
+      else unsubscribe = u;
+    });
+
+    return () => {
+      unmounted = true;
+      unsubscribe?.();
+    };
+  }, [dataProvider, setConfig]);
 
   return config;
 };

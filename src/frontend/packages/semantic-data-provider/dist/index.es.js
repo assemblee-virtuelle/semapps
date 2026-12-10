@@ -7,9 +7,9 @@ import {Generator as $fj9kP$Generator} from "sparqljs";
 import $fj9kP$cryptojsmd5 from "crypto-js/md5";
 import {fetchUtils as $fj9kP$fetchUtils, useDataProvider as $fj9kP$useDataProvider, DataProviderContext as $fj9kP$DataProviderContext, useRecordContext as $fj9kP$useRecordContext, useGetList as $fj9kP$useGetList, ArrayInput as $fj9kP$ArrayInput, SimpleFormIterator as $fj9kP$SimpleFormIterator, TextInput as $fj9kP$TextInput} from "react-admin";
 import $fj9kP$urljoin from "url-join";
+import {capitalCase as $fj9kP$capitalCase} from "change-case";
 import $fj9kP$jwtdecode from "jwt-decode";
 import $fj9kP$httplinkheader from "http-link-header";
-import {capitalCase as $fj9kP$capitalCase} from "change-case";
 import $fj9kP$react, {useState as $fj9kP$useState, useEffect as $fj9kP$useEffect, useMemo as $fj9kP$useMemo, useCallback as $fj9kP$useCallback, useContext as $fj9kP$useContext} from "react";
 import {jsx as $fj9kP$jsx, Fragment as $fj9kP$Fragment, jsxs as $fj9kP$jsxs} from "react/jsx-runtime";
 import {makeStyles as $fj9kP$makeStyles} from "tss-react/mui";
@@ -137,15 +137,17 @@ const $99cc2e4a2a3c100b$var$parseServerKey = (serverKey, dataServers)=>{
 };
 // Return the list of servers keys in an array
 // parsing keywords like @all, @default, @pod and @authServer
+// The servers added on demand (other pods) are only used if their key is given
 const $99cc2e4a2a3c100b$var$parseServerKeys = (serverKeys, dataServers)=>{
+    const allServerKeys = Object.keys(dataServers).filter((serverKey)=>!dataServers[serverKey].onDemand);
     if (Array.isArray(serverKeys)) {
-        if (serverKeys.includes('@all')) return Object.keys(dataServers);
+        if (serverKeys.includes('@all')) return allServerKeys;
         else return serverKeys.map((serverKey)=>$99cc2e4a2a3c100b$var$parseServerKey(serverKey, dataServers));
     } else if (typeof serverKeys === 'string') {
-        if (serverKeys === '@all') return Object.keys(dataServers);
+        if (serverKeys === '@all') return allServerKeys;
         else if (serverKeys === '@remote') {
             const defaultServerKey = (0, $aed10b8332b5d58a$export$2e2bcd8739ae039)('default', dataServers);
-            return Object.keys(dataServers).filter((serverKey)=>serverKey !== defaultServerKey);
+            return allServerKeys.filter((serverKey)=>serverKey !== defaultServerKey);
         } else return [
             $99cc2e4a2a3c100b$var$parseServerKey(serverKeys, dataServers)
         ];
@@ -878,7 +880,8 @@ const $1caf729dc3ce856d$var$getListMethod = (config)=>async (resourceId, params)
         } else if (dataModel.shapeTreeUri) containers = (0, $3bcb3ff5a72a9185$export$2e2bcd8739ae039)(dataModel.shapeTreeUri, params?.filter?._servers || dataModel.list?.servers, dataServers);
         else // Otherwise find the container URIs on the given servers (either in the filter or the data model)
         containers = (0, $15b841e67a1ba752$export$2e2bcd8739ae039)((0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(dataModel.types), params?.filter?._servers || dataModel.list?.servers, dataServers);
-        if (dataModel.list?.fetchContainer) return (0, $aba124ea15ea8bc6$export$2e2bcd8739ae039)(containers, params, config);
+        // Without SPARQL endpoint (e.g. the pods of others), the containers are fetched
+        if (dataModel.list?.fetchContainer || containers.some((c)=>!dataServers[c.server]?.sparqlEndpoint)) return (0, $aba124ea15ea8bc6$export$2e2bcd8739ae039)(containers, params, config);
         else return (0, $4aa3fb2e83f6c3a3$export$2e2bcd8739ae039)(containers, resourceId, params, config);
     };
 var $1caf729dc3ce856d$export$2e2bcd8739ae039 = $1caf729dc3ce856d$var$getListMethod;
@@ -1168,131 +1171,6 @@ var $33bf2a661b5c0cbd$export$2e2bcd8739ae039 = $33bf2a661b5c0cbd$var$normalizeCo
 
 
 
-const $143de1c1f21344e7$var$isURL = (value)=>(typeof value === 'string' || value instanceof String) && value.startsWith('http');
-const $143de1c1f21344e7$var$getOntologiesFromContextJson = (contextJson)=>{
-    const ontologies = {};
-    for (const [key, value] of Object.entries(contextJson))if ($143de1c1f21344e7$var$isURL(value)) ontologies[key] = value;
-    return ontologies;
-};
-const $143de1c1f21344e7$var$getOntologiesFromContextUrl = async (contextUrl)=>{
-    const { json: json } = await (0, $fj9kP$fetchUtils).fetchJson(contextUrl, {
-        headers: new Headers({
-            Accept: 'application/ld+json'
-        })
-    });
-    return $143de1c1f21344e7$var$getOntologiesFromContextJson(json['@context']);
-};
-const $143de1c1f21344e7$var$getOntologiesFromContext = async (context)=>{
-    let ontologies = {};
-    if (Array.isArray(context)) for (const contextUrl of context)ontologies = {
-        ...ontologies,
-        ...await $143de1c1f21344e7$var$getOntologiesFromContextUrl(contextUrl)
-    };
-    else if (typeof context === 'string') ontologies = await $143de1c1f21344e7$var$getOntologiesFromContextUrl(context);
-    else ontologies = $143de1c1f21344e7$var$getOntologiesFromContextJson(context);
-    return ontologies;
-};
-var $143de1c1f21344e7$export$2e2bcd8739ae039 = $143de1c1f21344e7$var$getOntologiesFromContext;
-
-
-const $9808be090468fc68$var$dataProvider = (originalConfig)=>{
-    // Keep in memory for refresh
-    let config;
-    const prepareConfig = async ()=>{
-        const fetchJson = (0, $00b6445d7042c29d$export$5ff1805767bd358a)(originalConfig.dataServers);
-        const authFetchFn = (0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(originalConfig.dataServers);
-        const dataset = (0, $fj9kP$createConnectedLdoDataset)([
-            (0, $fj9kP$solidConnectedPlugin)
-        ]);
-        dataset.setContext('solid', {
-            fetch: authFetchFn
-        });
-        config = {
-            ...originalConfig,
-            httpClient: fetchJson,
-            authFetch: authFetchFn,
-            dataset: dataset
-        };
-        config.dataServers ??= {};
-        // Load plugins.
-        for (const plugin of config.plugins){
-            if (plugin.transformConfig) try {
-                config = await plugin.transformConfig(config);
-            } catch (error) {
-                console.error('Error setting up data provider plugin', plugin.name, error);
-            }
-        }
-        // Configure httpClient & authFetch again with possibly updated data servers
-        config.httpClient = (0, $00b6445d7042c29d$export$5ff1805767bd358a)(config.dataServers);
-        config.authFetch = (0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(config.dataServers);
-        dataset.setContext('solid', {
-            fetch: config.authFetch
-        });
-        // Create the LDO dataset with the solidConnectedPlugin. It will be used to manage the RDF data.
-        config.dataset = dataset;
-        // Useful for debugging: Attach httpClient & authFetch to global document.
-        // @ts-expect-error TS(2339)
-        document.httpClient = config.httpClient;
-        // @ts-expect-error TS(2339)
-        document.authFetch = authFetchFn;
-        if (!config.ontologies && config.jsonContext) config.ontologies = await (0, $143de1c1f21344e7$export$2e2bcd8739ae039)(config.jsonContext);
-        else if (!config.jsonContext && config.ontologies) config.jsonContext = config.ontologies;
-        else if (!config.jsonContext && !config.ontologies) throw new Error(`Either the JSON context or the ontologies must be set`);
-        if (!config.returnFailedResources) config.returnFailedResources = false;
-        config = await (0, $33bf2a661b5c0cbd$export$2e2bcd8739ae039)(config);
-        console.debug('Config after plugins', config);
-    };
-    // Immediately call the preload plugins
-    const prepareConfigPromise = prepareConfig();
-    const waitForPrepareConfig = (method)=>async (...args)=>{
-            await prepareConfigPromise; // Return immediately if plugins have already been loaded
-            return method(config)(...args);
-        };
-    return {
-        getList: waitForPrepareConfig((0, $1caf729dc3ce856d$export$2e2bcd8739ae039)),
-        getMany: waitForPrepareConfig((0, $4704ee0f6c5ac80d$export$2e2bcd8739ae039)),
-        getManyReference: waitForPrepareConfig((0, $ca9c98aad8d79793$export$2e2bcd8739ae039)),
-        getOne: waitForPrepareConfig((0, $4861cda99f97e87d$export$2e2bcd8739ae039)),
-        create: waitForPrepareConfig((0, $d12d4cfb47175317$export$2e2bcd8739ae039)),
-        update: waitForPrepareConfig((0, $c5031381f4dfc62d$export$2e2bcd8739ae039)),
-        updateMany: ()=>{
-            throw new Error('updateMany is not implemented yet');
-        },
-        delete: waitForPrepareConfig((0, $9510970b8e7eb9e2$export$2e2bcd8739ae039)),
-        deleteMany: waitForPrepareConfig((0, $9b978ac85d859b57$export$2e2bcd8739ae039)),
-        // Custom methods
-        patch: waitForPrepareConfig((0, $cdfdce6efa87baab$export$2e2bcd8739ae039)),
-        getDataModels: waitForPrepareConfig((0, $52333268224773ef$export$2e2bcd8739ae039)),
-        getDataServers: waitForPrepareConfig((0, $294fdd580f2e7246$export$2e2bcd8739ae039)),
-        getLocalDataServers: (0, $294fdd580f2e7246$export$2e2bcd8739ae039)(originalConfig),
-        fetch: waitForPrepareConfig((c)=>(0, $00b6445d7042c29d$export$5ff1805767bd358a)(c.dataServers)),
-        authFetch: waitForPrepareConfig((c)=>(0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(c.dataServers)),
-        getDataset: waitForPrepareConfig((c)=>()=>c.dataset),
-        uploadFile: waitForPrepareConfig((c)=>(rawFile)=>(0, $b17c43e3301545ca$export$a5575dbeeffdad98)(rawFile, c)),
-        expandTypes: waitForPrepareConfig((c)=>(types)=>(0, $36aa010ec46eaf45$export$2e2bcd8739ae039)(types, c.jsonContext)),
-        getConfig: waitForPrepareConfig((c)=>()=>c),
-        refreshConfig: async ()=>{
-            await prepareConfig();
-            return config;
-        }
-    };
-};
-var $9808be090468fc68$export$2e2bcd8739ae039 = $9808be090468fc68$var$dataProvider;
-
-
-
-
-
-const $861da9be2c0e62eb$var$getPrefixFromUri = (uri, ontologies)=>{
-    for (const [prefix, namespace] of Object.entries(ontologies)){
-        if (uri.startsWith(namespace)) return uri.replace(namespace, `${prefix}:`);
-    }
-    return uri;
-};
-var $861da9be2c0e62eb$export$2e2bcd8739ae039 = $861da9be2c0e62eb$var$getPrefixFromUri;
-
-
-
 
 
 const $fc7c1b7c9f4dc3a9$var$fetchContainerFromDataRegistration = async (dataRegistrationUri, httpClient)=>{
@@ -1363,6 +1241,267 @@ var $df7dd80ec544c185$export$2e2bcd8739ae039 = $df7dd80ec544c185$var$fetchDataRe
 
 
 
+
+/**
+ * Return the containers registered in the type indexes of an agent (user, group...)
+ * An index which cannot be read (such as the private index of someone else) is ignored
+ */ const $1d87afdcd3df5a87$var$fetchTypeIndexContainers = async (agent, baseUrl, httpClient)=>{
+    const typeRegistrations = {
+        public: [],
+        private: []
+    };
+    try {
+        if (agent['solid:publicTypeIndex']) {
+            const { json: publicTypeIndex } = await httpClient(agent['solid:publicTypeIndex']);
+            typeRegistrations.public = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(publicTypeIndex?.['solid:hasTypeRegistration']);
+        }
+    } catch (e) {
+        console.warn(`Unable to read the public type index of ${agent.id}`, e);
+    }
+    try {
+        if (agent['pim:preferencesFile']) {
+            const { json: preferencesFile } = await httpClient(agent['pim:preferencesFile']);
+            if (preferencesFile?.['solid:privateTypeIndex']) {
+                const { json: privateTypeIndex } = await httpClient(preferencesFile['solid:privateTypeIndex']);
+                typeRegistrations.private = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(privateTypeIndex?.['solid:hasTypeRegistration']);
+            }
+        }
+    } catch (e) {
+        console.warn(`Unable to read the private type index of ${agent.id}`, e);
+    }
+    const containers = [];
+    for (const mode of Object.keys(typeRegistrations))for (const typeRegistration of typeRegistrations[mode]){
+        const types = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(typeRegistration['solid:forClass']);
+        containers.push({
+            label: {
+                en: (0, $fj9kP$capitalCase)(types[0].split(':')[1], {
+                    separateNumbers: true
+                })
+            },
+            path: typeRegistration['solid:instanceContainer'].replace(baseUrl, ''),
+            types: await (0, $36aa010ec46eaf45$export$2e2bcd8739ae039)(types, agent['@context']),
+            private: mode === 'private'
+        });
+    }
+    return containers;
+};
+var $1d87afdcd3df5a87$export$2e2bcd8739ae039 = $1d87afdcd3df5a87$var$fetchTypeIndexContainers;
+
+
+// The information of the existing containers prevails on the new ones with the same path
+const $822a634cc4559425$var$mergeContainers = (containers, newContainers)=>{
+    const merged = [
+        ...containers
+    ];
+    for (const container of newContainers){
+        const index = merged.findIndex((c)=>c.path === container.path);
+        if (index !== -1) merged[index] = {
+            ...container,
+            ...merged[index]
+        };
+        else merged.push(container);
+    }
+    return merged;
+};
+var $822a634cc4559425$export$2e2bcd8739ae039 = $822a634cc4559425$var$mergeContainers;
+
+
+const $7a0641f2e4fb28de$export$5829b17d57f3a3fa = (webId, agent)=>agent['pim:storage'] || (0, $fj9kP$urljoin)(webId, 'data');
+/**
+ * Return the configuration of the data server of another pod than the user's one (group...), with the containers
+ * that can be read in its data registry and type indexes.
+ * Its SPARQL endpoint is reserved to its owner, so its containers are fetched instead.
+ */ const $7a0641f2e4fb28de$var$fetchPodServer = async (webId, httpClient)=>{
+    const { json: agent } = await httpClient(webId);
+    const server = {
+        baseUrl: $7a0641f2e4fb28de$export$5829b17d57f3a3fa(webId, agent),
+        onDemand: true,
+        containers: []
+    };
+    try {
+        const containers = await (0, $df7dd80ec544c185$export$2e2bcd8739ae039)(webId, httpClient);
+        server.containers = containers.map(({ uri: uri, ...container })=>({
+                ...container,
+                path: uri.replace(server.baseUrl, '')
+            }));
+    } catch (e) {
+        console.warn(`Unable to read the data registry of ${webId}`, e);
+    }
+    server.containers = (0, $822a634cc4559425$export$2e2bcd8739ae039)(server.containers, await (0, $1d87afdcd3df5a87$export$2e2bcd8739ae039)(agent, server.baseUrl, httpClient));
+    return server;
+};
+var $7a0641f2e4fb28de$export$2e2bcd8739ae039 = $7a0641f2e4fb28de$var$fetchPodServer;
+
+
+
+
+const $143de1c1f21344e7$var$isURL = (value)=>(typeof value === 'string' || value instanceof String) && value.startsWith('http');
+const $143de1c1f21344e7$var$getOntologiesFromContextJson = (contextJson)=>{
+    const ontologies = {};
+    for (const [key, value] of Object.entries(contextJson))if ($143de1c1f21344e7$var$isURL(value)) ontologies[key] = value;
+    return ontologies;
+};
+const $143de1c1f21344e7$var$getOntologiesFromContextUrl = async (contextUrl)=>{
+    const { json: json } = await (0, $fj9kP$fetchUtils).fetchJson(contextUrl, {
+        headers: new Headers({
+            Accept: 'application/ld+json'
+        })
+    });
+    return $143de1c1f21344e7$var$getOntologiesFromContextJson(json['@context']);
+};
+const $143de1c1f21344e7$var$getOntologiesFromContext = async (context)=>{
+    let ontologies = {};
+    if (Array.isArray(context)) for (const contextUrl of context)ontologies = {
+        ...ontologies,
+        ...await $143de1c1f21344e7$var$getOntologiesFromContextUrl(contextUrl)
+    };
+    else if (typeof context === 'string') ontologies = await $143de1c1f21344e7$var$getOntologiesFromContextUrl(context);
+    else ontologies = $143de1c1f21344e7$var$getOntologiesFromContextJson(context);
+    return ontologies;
+};
+var $143de1c1f21344e7$export$2e2bcd8739ae039 = $143de1c1f21344e7$var$getOntologiesFromContext;
+
+
+const $9808be090468fc68$var$dataProvider = (originalConfig)=>{
+    // Keep in memory for refresh
+    let config;
+    const configListeners = new Set();
+    const pendingPodServers = {};
+    const setConfig = (newConfig)=>{
+        config = newConfig;
+        configListeners.forEach((listener)=>listener(config));
+    };
+    // Other pods than the user's one (e.g. groups), added when they are needed
+    const addPodServer = async (webId)=>{
+        const server = await (0, $7a0641f2e4fb28de$export$2e2bcd8739ae039)(webId, config.httpClient);
+        const dataServers = {
+            ...config.dataServers,
+            [webId]: server
+        };
+        const authFetch = (0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(dataServers);
+        config.dataset.setContext('solid', {
+            fetch: authFetch
+        });
+        setConfig(await (0, $33bf2a661b5c0cbd$export$2e2bcd8739ae039)({
+            ...config,
+            dataServers: dataServers,
+            httpClient: (0, $00b6445d7042c29d$export$5ff1805767bd358a)(dataServers),
+            authFetch: authFetch
+        }));
+        return config;
+    };
+    const prepareConfig = async ()=>{
+        const fetchJson = (0, $00b6445d7042c29d$export$5ff1805767bd358a)(originalConfig.dataServers);
+        const authFetchFn = (0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(originalConfig.dataServers);
+        const dataset = (0, $fj9kP$createConnectedLdoDataset)([
+            (0, $fj9kP$solidConnectedPlugin)
+        ]);
+        dataset.setContext('solid', {
+            fetch: authFetchFn
+        });
+        config = {
+            ...originalConfig,
+            httpClient: fetchJson,
+            authFetch: authFetchFn,
+            dataset: dataset
+        };
+        config.dataServers ??= {};
+        // Load plugins.
+        for (const plugin of config.plugins){
+            if (plugin.transformConfig) try {
+                config = await plugin.transformConfig(config);
+            } catch (error) {
+                console.error('Error setting up data provider plugin', plugin.name, error);
+            }
+        }
+        // Configure httpClient & authFetch again with possibly updated data servers
+        config.httpClient = (0, $00b6445d7042c29d$export$5ff1805767bd358a)(config.dataServers);
+        config.authFetch = (0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(config.dataServers);
+        dataset.setContext('solid', {
+            fetch: config.authFetch
+        });
+        // Create the LDO dataset with the solidConnectedPlugin. It will be used to manage the RDF data.
+        config.dataset = dataset;
+        // Useful for debugging: Attach httpClient & authFetch to global document.
+        // @ts-expect-error TS(2339)
+        document.httpClient = config.httpClient;
+        // @ts-expect-error TS(2339)
+        document.authFetch = authFetchFn;
+        if (!config.ontologies && config.jsonContext) config.ontologies = await (0, $143de1c1f21344e7$export$2e2bcd8739ae039)(config.jsonContext);
+        else if (!config.jsonContext && config.ontologies) config.jsonContext = config.ontologies;
+        else if (!config.jsonContext && !config.ontologies) throw new Error(`Either the JSON context or the ontologies must be set`);
+        if (!config.returnFailedResources) config.returnFailedResources = false;
+        config = await (0, $33bf2a661b5c0cbd$export$2e2bcd8739ae039)(config);
+        console.debug('Config after plugins', config);
+        setConfig(config);
+    };
+    // Immediately call the preload plugins
+    const prepareConfigPromise = prepareConfig();
+    const waitForPrepareConfig = (method)=>async (...args)=>{
+            await prepareConfigPromise; // Return immediately if plugins have already been loaded
+            return method(config)(...args);
+        };
+    return {
+        getList: waitForPrepareConfig((0, $1caf729dc3ce856d$export$2e2bcd8739ae039)),
+        getMany: waitForPrepareConfig((0, $4704ee0f6c5ac80d$export$2e2bcd8739ae039)),
+        getManyReference: waitForPrepareConfig((0, $ca9c98aad8d79793$export$2e2bcd8739ae039)),
+        getOne: waitForPrepareConfig((0, $4861cda99f97e87d$export$2e2bcd8739ae039)),
+        create: waitForPrepareConfig((0, $d12d4cfb47175317$export$2e2bcd8739ae039)),
+        update: waitForPrepareConfig((0, $c5031381f4dfc62d$export$2e2bcd8739ae039)),
+        updateMany: ()=>{
+            throw new Error('updateMany is not implemented yet');
+        },
+        delete: waitForPrepareConfig((0, $9510970b8e7eb9e2$export$2e2bcd8739ae039)),
+        deleteMany: waitForPrepareConfig((0, $9b978ac85d859b57$export$2e2bcd8739ae039)),
+        // Custom methods
+        patch: waitForPrepareConfig((0, $cdfdce6efa87baab$export$2e2bcd8739ae039)),
+        getDataModels: waitForPrepareConfig((0, $52333268224773ef$export$2e2bcd8739ae039)),
+        getDataServers: waitForPrepareConfig((0, $294fdd580f2e7246$export$2e2bcd8739ae039)),
+        getLocalDataServers: (0, $294fdd580f2e7246$export$2e2bcd8739ae039)(originalConfig),
+        fetch: waitForPrepareConfig((c)=>(0, $00b6445d7042c29d$export$5ff1805767bd358a)(c.dataServers)),
+        authFetch: waitForPrepareConfig((c)=>(0, $00b6445d7042c29d$export$1ac69e0fa5b5498b)(c.dataServers)),
+        getDataset: waitForPrepareConfig((c)=>()=>c.dataset),
+        uploadFile: waitForPrepareConfig((c)=>(rawFile)=>(0, $b17c43e3301545ca$export$a5575dbeeffdad98)(rawFile, c)),
+        expandTypes: waitForPrepareConfig((c)=>(types)=>(0, $36aa010ec46eaf45$export$2e2bcd8739ae039)(types, c.jsonContext)),
+        getConfig: waitForPrepareConfig((c)=>()=>c),
+        refreshConfig: async ()=>{
+            await prepareConfig();
+            return config;
+        },
+        addPodServer: async (webId)=>{
+            await prepareConfigPromise;
+            if (config.dataServers[webId]) return config;
+            pendingPodServers[webId] ??= addPodServer(webId).finally(()=>delete pendingPodServers[webId]);
+            return pendingPodServers[webId];
+        },
+        // Async because react-admin's useDataProvider expects a promise from every method
+        onConfigChange: async (listener)=>{
+            configListeners.add(listener);
+            return ()=>{
+                configListeners.delete(listener);
+            };
+        }
+    };
+};
+var $9808be090468fc68$export$2e2bcd8739ae039 = $9808be090468fc68$var$dataProvider;
+
+
+
+
+
+const $861da9be2c0e62eb$var$getPrefixFromUri = (uri, ontologies)=>{
+    for (const [prefix, namespace] of Object.entries(ontologies)){
+        if (uri.startsWith(namespace)) return uri.replace(namespace, `${prefix}:`);
+    }
+    return uri;
+};
+var $861da9be2c0e62eb$export$2e2bcd8739ae039 = $861da9be2c0e62eb$var$getPrefixFromUri;
+
+
+
+
+
+
 /**
  * Adds `dataServers.user` properties to configuration (baseUrl, sparqlEndpoint, proxyUrl, ...).
  */ const $cdd3c71a628eeefe$var$configureUserStorage = ()=>({
@@ -1384,7 +1523,7 @@ var $df7dd80ec544c185$export$2e2bcd8739ae039 = $df7dd80ec544c185$var$fetchDataRe
                         pod: true,
                         default: true,
                         authServer: true,
-                        baseUrl: user['pim:storage'] || (0, $fj9kP$urljoin)(webId, 'data'),
+                        baseUrl: (0, $7a0641f2e4fb28de$export$5829b17d57f3a3fa)(webId, user),
                         sparqlEndpoint: user.endpoints?.['void:sparqlEndpoint'] || (0, $fj9kP$urljoin)(webId, 'sparql'),
                         proxyUrl: user.endpoints?.proxyUrl,
                         containers: []
@@ -1522,7 +1661,6 @@ var $91255e144bb55afc$export$2e2bcd8739ae039 = $91255e144bb55afc$var$fetchDataRe
 
 
 
-
 /**
  * Plugin to add type indexes to the user containers, by fetching the them.
  *
@@ -1539,45 +1677,12 @@ var $91255e144bb55afc$export$2e2bcd8739ae039 = $91255e144bb55afc$var$fetchDataRe
                 const webId = payload.webId || payload.webid; // Currently we must deal with both formats
                 if (!config.dataServers[webId]) throw new Error(`You must configure the user storage first with the configureUserStorage plugin`);
                 const { json: user } = await config.httpClient(webId);
-                const typeRegistrations = {
-                    public: [],
-                    private: []
-                };
-                if (user['solid:publicTypeIndex']) {
-                    const { json: publicTypeIndex } = await config.httpClient(user['solid:publicTypeIndex']);
-                    if (publicTypeIndex) typeRegistrations.public = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(publicTypeIndex['solid:hasTypeRegistration']);
-                }
-                if (user['pim:preferencesFile']) {
-                    const { json: preferencesFile } = await config.httpClient(user['pim:preferencesFile']);
-                    if (preferencesFile?.['solid:privateTypeIndex']) {
-                        const { json: privateTypeIndex } = await config.httpClient(preferencesFile['solid:privateTypeIndex']);
-                        typeRegistrations.private = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(privateTypeIndex['solid:hasTypeRegistration']);
-                    }
-                }
-                if (typeRegistrations.public.length > 0 || typeRegistrations.private.length > 0) {
+                const containers = await (0, $1d87afdcd3df5a87$export$2e2bcd8739ae039)(user, config.dataServers[webId].baseUrl, config.httpClient);
+                if (containers.length > 0) {
                     const newConfig = {
                         ...config
                     };
-                    for (const mode of Object.keys(typeRegistrations))for (const typeRegistration of typeRegistrations[mode]){
-                        const types = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(typeRegistration['solid:forClass']);
-                        const container = {
-                            label: {
-                                en: (0, $fj9kP$capitalCase)(types[0].split(':')[1], {
-                                    separateNumbers: true
-                                })
-                            },
-                            path: typeRegistration['solid:instanceContainer'].replace(newConfig.dataServers[webId].baseUrl, ''),
-                            types: await (0, $36aa010ec46eaf45$export$2e2bcd8739ae039)(types, user['@context']),
-                            private: mode === 'private'
-                        };
-                        const containerIndex = newConfig.dataServers[webId].containers.findIndex((c)=>c.path === container.path);
-                        if (containerIndex !== -1) // If a container with this URI already exist, add type registration information if they are not set
-                        newConfig.dataServers[webId].containers[containerIndex] = {
-                            ...container,
-                            ...newConfig.dataServers[webId].containers[containerIndex]
-                        };
-                        else newConfig.dataServers[webId].containers.push(container);
-                    }
+                    newConfig.dataServers[webId].containers = (0, $822a634cc4559425$export$2e2bcd8739ae039)(newConfig.dataServers[webId].containers, containers);
                     return newConfig;
                 }
             }
@@ -1658,21 +1763,24 @@ var $a87fd63d8fca0380$export$2e2bcd8739ae039 = $a87fd63d8fca0380$var$fetchVoidEn
 const $3677b4de74c3d10d$var$useDataProviderConfig = ()=>{
     const dataProvider = (0, $fj9kP$useDataProvider)();
     const [config, setConfig] = (0, $fj9kP$useState)();
-    const [isLoading, setIsLoading] = (0, $fj9kP$useState)(false);
     (0, $fj9kP$useEffect)(()=>{
-        if (!isLoading && !config) {
-            setIsLoading(true);
-            dataProvider.getConfig().then((c)=>{
-                setConfig(c);
-                setIsLoading(false);
-            });
-        }
+        let unsubscribe;
+        let unmounted = false;
+        dataProvider.getConfig().then((c)=>{
+            if (!unmounted) setConfig(c);
+        });
+        // Updated when pods are added or when the user logs in or out
+        dataProvider.onConfigChange(setConfig).then((u)=>{
+            if (unmounted) u();
+            else unsubscribe = u;
+        });
+        return ()=>{
+            unmounted = true;
+            unsubscribe?.();
+        };
     }, [
         dataProvider,
-        setConfig,
-        config,
-        setIsLoading,
-        isLoading
+        setConfig
     ]);
     return config;
 };
@@ -1731,7 +1839,8 @@ const $586fa0ea9d02fa12$var$useContainers = (resourceId, serverKeys)=>{
     const dataModels = (0, $3a9656756670cb78$export$2e2bcd8739ae039)();
     const dataServers = (0, $4daf4cf698ee4eed$export$2e2bcd8739ae039)();
     const [containers, setContainers] = (0, $fj9kP$useState)([]);
-    // Warning: if serverKeys change, the containers list will not be updated (otherwise we have an infinite re-render loop)
+    // A string, as an array given inline would change on every render
+    const serverKeysDep = (0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(serverKeys).join(',');
     (0, $fj9kP$useEffect)(()=>{
         if (dataServers && dataModels) {
             if (resourceId) {
@@ -1739,14 +1848,15 @@ const $586fa0ea9d02fa12$var$useContainers = (resourceId, serverKeys)=>{
                 setContainers((0, $15b841e67a1ba752$export$2e2bcd8739ae039)((0, $cc8adac4b83414eb$export$2e2bcd8739ae039)(dataModel.types), serverKeys, dataServers));
             } else {
                 const parsedServerKeys = (0, $99cc2e4a2a3c100b$export$2e2bcd8739ae039)(serverKeys || '@all', dataServers);
-                setContainers(parsedServerKeys.map((serverKey)=>dataServers[serverKey].containers).flat());
+                setContainers(parsedServerKeys.map((serverKey)=>dataServers[serverKey]?.containers || []).flat());
             }
         }
     }, [
         dataModels,
         dataServers,
         setContainers,
-        resourceId
+        resourceId,
+        serverKeysDep
     ]);
     return containers;
 };

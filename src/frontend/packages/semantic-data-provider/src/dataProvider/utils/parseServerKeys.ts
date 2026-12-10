@@ -16,19 +16,21 @@ const parseServerKey = (serverKey: string, dataServers: DataServersConfig) => {
 
 // Return the list of servers keys in an array
 // parsing keywords like @all, @default, @pod and @authServer
+// The servers added on demand (other pods) are only used if their key is given
 const parseServerKeys = (serverKeys: string | string[], dataServers: DataServersConfig) => {
+  const allServerKeys = Object.keys(dataServers).filter(serverKey => !dataServers[serverKey].onDemand);
   if (Array.isArray(serverKeys)) {
     if (serverKeys.includes('@all')) {
-      return Object.keys(dataServers);
+      return allServerKeys;
     } else {
       return serverKeys.map(serverKey => parseServerKey(serverKey, dataServers));
     }
   } else if (typeof serverKeys === 'string') {
     if (serverKeys === '@all') {
-      return Object.keys(dataServers);
+      return allServerKeys;
     } else if (serverKeys === '@remote') {
       const defaultServerKey = getServerKeyFromType('default', dataServers);
-      return Object.keys(dataServers).filter(serverKey => serverKey !== defaultServerKey);
+      return allServerKeys.filter(serverKey => serverKey !== defaultServerKey);
     } else {
       return [parseServerKey(serverKeys, dataServers)];
     }

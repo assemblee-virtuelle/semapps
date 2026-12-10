@@ -17,12 +17,23 @@ const PublicAuthorizerSchema = {
         if (type !== 'resource' || mode !== 'acl:Read') return undefined;
 
         const containerUri = await ctx.call('ldp.registry.getContainerUri', { resourceUri: uri });
-        if (!containerUri) return undefined;
+        if (!containerUri) return (await this.isPublicCopy(ctx, uri)) || undefined;
 
         const { publicRead }: any = await ctx.call('ldp.registry.getByUri', { containerUri });
         const isPublic = typeof publicRead === 'function' ? await publicRead(uri, ctx) : publicRead;
         return isPublic === true || undefined;
       }
+    }
+  },
+  methods: {
+    // A stored copy of a remote resource is public if it is attached to a container with `publicRead: true`
+    async isPublicCopy(ctx, uri: string) {
+      if (!ctx.meta.dataset || !(await ctx.call('ldp.remote.isRemote', { resourceUri: uri }))) return false;
+      for (const containerUri of await ctx.call('ldp.resource.getContainers', { resourceUri: uri })) {
+        const registration: any = await ctx.call('ldp.registry.getByUri', { containerUri });
+        if (registration?.publicRead === true) return true;
+      }
+      return false;
     }
   }
 } satisfies ServiceSchema;

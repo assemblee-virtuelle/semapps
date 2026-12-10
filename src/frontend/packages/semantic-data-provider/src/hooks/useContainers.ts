@@ -10,8 +10,9 @@ const useContainers = (resourceId?: string, serverKeys?: string | string[]) => {
   const dataModels = useDataModels();
   const dataServers = useDataServers();
   const [containers, setContainers] = useState<Container[]>([]);
+  // A string, as an array given inline would change on every render
+  const serverKeysDep = arrayOf(serverKeys).join(',');
 
-  // Warning: if serverKeys change, the containers list will not be updated (otherwise we have an infinite re-render loop)
   useEffect(() => {
     if (dataServers && dataModels) {
       if (resourceId) {
@@ -19,10 +20,10 @@ const useContainers = (resourceId?: string, serverKeys?: string | string[]) => {
         setContainers(findContainersWithTypes(arrayOf(dataModel.types), serverKeys, dataServers));
       } else {
         const parsedServerKeys = parseServerKeys(serverKeys || '@all', dataServers) as string[];
-        setContainers(parsedServerKeys.map(serverKey => dataServers[serverKey].containers).flat());
+        setContainers(parsedServerKeys.map(serverKey => dataServers[serverKey]?.containers || []).flat());
       }
     }
-  }, [dataModels, dataServers, setContainers, resourceId]);
+  }, [dataModels, dataServers, setContainers, resourceId, serverKeysDep]);
 
   return containers;
 };

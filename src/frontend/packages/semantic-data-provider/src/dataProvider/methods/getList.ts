@@ -34,7 +34,8 @@ const getListMethod = (config: Configuration) => async (resourceId: string, para
     );
   }
 
-  if (dataModel.list?.fetchContainer) {
+  // Without SPARQL endpoint (e.g. the pods of others), the containers are fetched
+  if (dataModel.list?.fetchContainer || containers.some(c => !dataServers[c.server!]?.sparqlEndpoint)) {
     return fetchContainers(containers, params, config);
   } else {
     return fetchSparqlEndpoints(containers, resourceId, params, config);
