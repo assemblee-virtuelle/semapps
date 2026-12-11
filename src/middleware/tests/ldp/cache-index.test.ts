@@ -122,6 +122,31 @@ describe.each([
     await expect(broker.call('slow.get', { resourceUri: uri })).resolves.toBe('new');
   });
 
+  test('Changing the result just after the call does not change the cached value', async () => {
+    // The memory cacher keeps a reference to the result
+    if (cacherType !== 'Redis') return;
+
+    broker.createService({
+      name: 'mutable',
+      actions: {
+        get: {
+          cache: { keys: ['resourceUri'] },
+          handler(ctx: any) {
+            return { '@context': 'https://example.org/context.json', id: ctx.params.resourceUri };
+          }
+        }
+      }
+    });
+    await broker.waitForServices('mutable');
+
+    const uri = 'https://remote.example/mutable';
+    const result = await broker.call('mutable.get', { resourceUri: uri });
+    delete result['@context'];
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    await expect(broker.call('mutable.get', { resourceUri: uri })).resolves.toHaveProperty('@context');
+  });
+
   test('An async enabled function is awaited', async () => {
     let calls = 0;
     broker.createService({

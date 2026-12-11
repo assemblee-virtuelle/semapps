@@ -45,6 +45,8 @@ const addIndex = (cacher: any) => {
   cacher.set = async (key: string, data: any, ttl?: number) => {
     // The serializer of the Redis cacher crashes the process on undefined
     if (data === undefined) return;
+    // Copied now, as the caller may modify the result during the awaits below (e.g. DereferenceMixin)
+    if (isRedis) data = cacher.serializer.deserialize(cacher.serializer.serialize(data));
     const indexName = getIndexName(key);
     const generations = computing.getStore();
     // Don't cache a result computed before the resource was modified
