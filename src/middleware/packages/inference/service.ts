@@ -165,7 +165,7 @@ const InferenceSchema = {
 
         // local data
         if (triplesToAdd.length > 0) {
-          await ctx.call('triplestore.update', { query: this.generateInsertQuery(triplesToAdd), webId: 'system' });
+          await ctx.call('triplestore.update', { query: this.generateInsertQuery(triplesToAdd) });
           this.cleanResourcesCache(ctx, triplesToAdd);
         }
 
@@ -193,7 +193,7 @@ const InferenceSchema = {
         const [removeLocals, removeRemotes] = this.splitLocalAndRemote(triplesToRemove);
 
         if (removeLocals.length > 0) {
-          await ctx.call('triplestore.update', { query: this.generateDeleteQuery(removeLocals), webId: 'system' });
+          await ctx.call('triplestore.update', { query: this.generateDeleteQuery(removeLocals) });
           this.cleanResourcesCache(ctx, removeLocals);
         }
 
@@ -234,16 +234,14 @@ const InferenceSchema = {
 
         if (removeLocals.length > 0) {
           await ctx.call('triplestore.update', {
-            query: this.generateDeleteQuery(removeLocals),
-            webId: 'system'
+            query: this.generateDeleteQuery(removeLocals)
           });
           this.cleanResourcesCache(ctx, removeLocals);
         }
 
         if (addLocals.length > 0) {
           await ctx.call('triplestore.update', {
-            query: this.generateInsertQuery(addLocals),
-            webId: 'system'
+            query: this.generateInsertQuery(addLocals)
           });
           this.cleanResourcesCache(ctx, addLocals);
         }
@@ -292,16 +290,14 @@ const InferenceSchema = {
 
         if (removeLocals.length > 0) {
           await ctx.call('triplestore.update', {
-            query: this.generateDeleteQuery(removeLocals),
-            webId: 'system'
+            query: this.generateDeleteQuery(removeLocals)
           });
           this.cleanResourcesCache(ctx, removeLocals);
         }
 
         if (addLocals.length > 0) {
           await ctx.call('triplestore.update', {
-            query: this.generateInsertQuery(addLocals),
-            webId: 'system'
+            query: this.generateInsertQuery(addLocals)
           });
           this.cleanResourcesCache(ctx, addLocals);
         }

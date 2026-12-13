@@ -80,8 +80,7 @@ export const action = {
             <${groupUri}> a vcard:Group 
           } 
         }
-      `,
-      webId: 'system'
+      `
     });
 
     return { groupUri };

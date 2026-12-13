@@ -49,69 +49,6 @@ const LdpCacheSchema = {
     }
   },
   events: {
-    'ldp.resource.deleted': {
-      async handler(ctx) {
-        const { resourceUri, dataset } = ctx.params;
-        await this.actions.invalidateResource({ resourceUri, dataset }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.resource.updated': {
-      async handler(ctx) {
-        const { resourceUri, dataset } = ctx.params;
-        await this.actions.invalidateResource({ resourceUri, dataset }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.resource.patched': {
-      async handler(ctx) {
-        const { resourceUri, dataset } = ctx.params;
-        await this.actions.invalidateResource({ resourceUri, dataset }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.container.attached': {
-      async handler(ctx) {
-        const { containerUri } = ctx.params;
-        await this.actions.invalidateContainer({ containerUri }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.container.patched': {
-      async handler(ctx) {
-        const { containerUri } = ctx.params;
-        await this.actions.invalidateContainer({ containerUri }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.container.deleted': {
-      async handler(ctx) {
-        const { containerUri } = ctx.params;
-        await this.actions.invalidateContainer({ containerUri }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.container.detached': {
-      async handler(ctx) {
-        const { containerUri } = ctx.params;
-        await this.actions.invalidateContainer({ containerUri }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.remote.deleted': {
-      async handler(ctx) {
-        const { resourceUri, dataset } = ctx.params;
-        await this.actions.invalidateResource({ resourceUri, dataset }, { parentCtx: ctx });
-      }
-    },
-
-    'ldp.remote.stored': {
-      async handler(ctx) {
-        const { resourceUri, dataset } = ctx.params;
-        await this.actions.invalidateResource({ resourceUri, dataset }, { parentCtx: ctx });
-      }
-    },
-
     'webacl.resource.updated': {
       // Invalidate cache also when ACL rights are changed
       async handler(ctx) {

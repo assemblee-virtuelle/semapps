@@ -17,8 +17,7 @@ const Schema = {
     }
 
     if (!containerUri) {
-      const containers = await ctx.call('ldp.resource.getContainers', { resourceUri });
-      containerUri = containers[0];
+      containerUri = await this.actions.getContainerUri({ resourceUri }, { parentCtx: ctx });
     }
 
     if (containerUri) {

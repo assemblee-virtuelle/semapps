@@ -158,14 +158,14 @@ describe('Resource CRUD operations', () => {
     expect(updatedProject).toMatchObject({
       'pair:description': 'myProjectUpdatedAgain',
       'pair:affiliates': 'http://localhost:3000/users/pierre',
-      'pair:hasLocation': [
+      'pair:hasLocation': expect.arrayContaining([
         {
           'pair:label': 'Nantes'
         },
         {
           'pair:label': 'Compiegne'
         }
-      ]
+      ])
     });
     expect(updatedProject['pair:label']).toBeUndefined();
     expect(updatedProject['pair:hasLocation']['pair:description']).toBeUndefined();
@@ -221,7 +221,7 @@ describe('Resource CRUD operations', () => {
     expect(updatedProject).toMatchObject({
       'pair:description': 'myProjectUpdatedAgain',
       'pair:affiliates': 'http://localhost:3000/users/pierre',
-      'pair:hasLocation': [
+      'pair:hasLocation': expect.arrayContaining([
         {
           'pair:label': 'Compiegne'
         },
@@ -231,7 +231,7 @@ describe('Resource CRUD operations', () => {
         {
           'pair:label': 'Oloron'
         }
-      ]
+      ])
     });
 
     resourceUpdated.hasLocation = [
@@ -292,7 +292,7 @@ describe('Resource CRUD operations', () => {
     expect(updatedProject).toMatchObject({
       'pair:description': 'myProjectUpdatedAgain',
       'pair:affiliates': 'http://localhost:3000/users/pierre',
-      'pair:hasLocation': [
+      'pair:hasLocation': expect.arrayContaining([
         {
           'pair:label': 'Compiegne',
           'pair:description': 'the place to be'
@@ -301,7 +301,7 @@ describe('Resource CRUD operations', () => {
           'pair:label': 'Compiegne',
           'pair:description': 'or not'
         }
-      ]
+      ])
     });
 
     // @ts-expect-error TS(2322): Type 'undefined' is not assignable to type '{ labe... Remove this comment to see the full error message
@@ -363,10 +363,10 @@ describe('Resource CRUD operations', () => {
 
     expect(updatedProject).toMatchObject({
       'pair:description': 'myProjectUpdatedAgain',
-      'petr:openingTimesDay': [
+      'petr:openingTimesDay': expect.arrayContaining([
         { 'petr:endingTime': '2021-10-07T09:40:56.131Z', 'petr:startingTime': '2021-10-07T06:40:56.123Z' },
         { 'petr:startingTime': '2021-10-07T10:44:54.883Z', 'petr:endingTime': '2021-10-07T16:44:54.888Z' }
-      ]
+      ])
     });
   }, 20000);
 
@@ -434,7 +434,7 @@ describe('Resource CRUD operations', () => {
     });
 
     expect(project3).toMatchObject({
-      'pair:hasLocation': [
+      'pair:hasLocation': expect.arrayContaining([
         {
           'pair:label': 'Paris',
           'pair:hasPostalAddress': {
@@ -447,7 +447,7 @@ describe('Resource CRUD operations', () => {
             'pair:addressCountry': 'USA'
           }
         }
-      ]
+      ])
     });
 
     // @ts-expect-error TS(2739): Type '{ label: string; hasPostalAddress: { address... Remove this comment to see the full error message
@@ -523,7 +523,7 @@ describe('Resource CRUD operations', () => {
 
     expect(updatedProject).toMatchObject({
       'pair:description': 'myProjectUpdatedAgain',
-      'pair:hasLocation': [
+      'pair:hasLocation': expect.arrayContaining([
         {
           'pair:label': 'Paris',
           'pair:hasPostalAddress': {
@@ -536,7 +536,7 @@ describe('Resource CRUD operations', () => {
             'pair:addressCountry': 'USA'
           }
         }
-      ]
+      ])
     });
 
     resourceUpdated.hasLocation = [

@@ -11,7 +11,6 @@ const Schema = {
     }
   },
   async handler(ctx) {
-    const webId = ctx.params.webId || ctx.meta.webId || 'anon';
     const containerUri = ctx.params.containerUri.replace(/\/+$/, '');
     const childUri = ctx.params.resourceUri.replace(/\/+$/, '');
 
@@ -29,7 +28,7 @@ const Schema = {
           ${isRemoteContainer ? '}' : ''}
         }
       `,
-      webId
+      webId: 'system'
     });
   }
 } satisfies ActionSchema;

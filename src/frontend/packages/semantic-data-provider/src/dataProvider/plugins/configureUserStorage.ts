@@ -1,6 +1,7 @@
 import jwtDecode from 'jwt-decode';
 import urlJoin from 'url-join';
-import { Configuration, Plugin } from '../types';
+import { Plugin } from '../types';
+import { getPodBaseUrl } from '../utils/fetchPodServer';
 
 /**
  * Adds `dataServers.user` properties to configuration (baseUrl, sparqlEndpoint, proxyUrl, ...).
@@ -26,7 +27,7 @@ const configureUserStorage = (): Plugin => ({
           pod: true,
           default: true,
           authServer: true,
-          baseUrl: user['pim:storage'] || urlJoin(webId, 'data'),
+          baseUrl: getPodBaseUrl(webId, user),
           sparqlEndpoint: user.endpoints?.['void:sparqlEndpoint'] || urlJoin(webId, 'sparql'),
           proxyUrl: user.endpoints?.proxyUrl,
           containers: []

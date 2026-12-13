@@ -32,8 +32,7 @@ const Schema = {
     const oldData = await this.actions.getStored({ resourceUri, webId }, { parentCtx: ctx });
 
     await ctx.call('triplestore.update', {
-      query: buildDeleteResourceQuery(resourceUri, graphName),
-      webId: 'system'
+      query: buildDeleteResourceQuery(resourceUri, graphName)
     });
 
     // Detach from all containers with the mirrored resource
@@ -44,6 +43,7 @@ const Schema = {
 
     // Clear the cache before returning, even if no event is emitted
     await this.invalidateStored(resourceUri);
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateResource', { resourceUri, dataset: ctx.meta.dataset });
 
     const returnValues = {
       resourceUri,

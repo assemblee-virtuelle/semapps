@@ -273,6 +273,8 @@ describe('Collections', () => {
   });
 
   describe('Pagination', () => {
+    // Collections without sort predicate are sorted by URI
+    const sortedItems: any = [];
     let paginatedCollectionUri: any;
 
     beforeAll(async () => {
@@ -287,11 +289,13 @@ describe('Collections', () => {
         webId: 'system'
       });
 
+      sortedItems.push(...[...items].sort());
+
       // Add all items to test pagination
       for (let i = 0; i < 10; i++) {
         await broker.call('activitypub.collection.add', {
           collectionUri: paginatedCollectionUri,
-          item: items[i]
+          item: sortedItems[i]
         });
       }
     });
@@ -303,41 +307,41 @@ describe('Collections', () => {
 
       expect(collection).toMatchObject({
         id: paginatedCollectionUri,
-        first: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[0])}`,
-        last: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(items[items.length - 1])}`
+        first: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[0])}`,
+        last: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(sortedItems[sortedItems.length - 1])}`
       });
     });
 
     test('Should navigate forward with afterEq cursor', async () => {
       const collection = await broker.call('activitypub.collection.get', {
         resourceUri: paginatedCollectionUri,
-        afterEq: items[0]
+        afterEq: sortedItems[0]
       });
 
       expect(collection).toMatchObject({
-        id: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[0])}`,
+        id: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[0])}`,
         type: 'CollectionPage',
         partOf: paginatedCollectionUri,
-        next: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(items[4])}`
+        next: `${paginatedCollectionUri}?afterEq=${encodeURIComponent(sortedItems[4])}`
       });
       expect(collection.items).toHaveLength(4);
-      expect(collection.items).toEqual([items[0], items[1], items[2], items[3]]);
+      expect(collection.items).toEqual([sortedItems[0], sortedItems[1], sortedItems[2], sortedItems[3]]);
     });
 
     test('Should navigate backward with beforeEq cursor', async () => {
       const collection = await broker.call('activitypub.collection.get', {
         resourceUri: paginatedCollectionUri,
-        beforeEq: items[5]
+        beforeEq: sortedItems[5]
       });
 
       expect(collection).toMatchObject({
-        id: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(items[5])}`,
+        id: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(sortedItems[5])}`,
         type: 'CollectionPage',
         partOf: paginatedCollectionUri,
-        prev: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(items[1])}`
+        prev: `${paginatedCollectionUri}?beforeEq=${encodeURIComponent(sortedItems[1])}`
       });
       expect(collection.items).toHaveLength(4);
-      expect(collection.items).toEqual([items[2], items[3], items[4], items[5]]);
+      expect(collection.items).toEqual([sortedItems[2], sortedItems[3], sortedItems[4], sortedItems[5]]);
     });
 
     describe('Edge Cases', () => {
@@ -381,13 +385,13 @@ describe('Collections', () => {
         for (let i = 0; i < 4; i++) {
           await broker.call('activitypub.collection.add', {
             collectionUri: exactCollectionUri,
-            item: items[i]
+            item: sortedItems[i]
           });
         }
 
         const collection = await broker.call('activitypub.collection.get', {
           resourceUri: exactCollectionUri,
-          afterEq: items[0]
+          afterEq: sortedItems[0]
         });
 
         expect(collection).toMatchObject({
@@ -402,7 +406,7 @@ describe('Collections', () => {
         // Get last page of main paginated collection (should have 2 items)
         const collection = await broker.call('activitypub.collection.get', {
           resourceUri: paginatedCollectionUri,
-          afterEq: items[8]
+          afterEq: sortedItems[8]
         });
 
         expect(collection.items).toHaveLength(2);
@@ -413,7 +417,7 @@ describe('Collections', () => {
     describe('Data Consistency', () => {
       test('Should maintain consistent page size across navigation', async () => {
         // Navigate through all pages and verify each has correct size (except last)
-        let cursor = items[0];
+        let cursor = sortedItems[0];
         let pageCount = 0;
         let seenItems = new Set();
 
@@ -447,13 +451,13 @@ describe('Collections', () => {
         // Forward navigation
         const firstPage = await broker.call('activitypub.collection.get', {
           resourceUri: paginatedCollectionUri,
-          afterEq: items[0]
+          afterEq: sortedItems[0]
         });
 
         // Get the next page
         const nextPage = await broker.call('activitypub.collection.get', {
           resourceUri: paginatedCollectionUri,
-          afterEq: items[4]
+          afterEq: sortedItems[4]
         });
 
         // Navigate back
@@ -507,6 +511,33 @@ describe('Collections', () => {
           resourceUri: malformedUri
         })
       ).rejects.toThrow();
+    });
+  });
+
+  describe('Permissions', () => {
+    test('A collection can only be read with the read right', async () => {
+      const ownerUri = 'http://localhost:3000/users/owner';
+      const privateCollectionUri = await broker.call('activitypub.collection.post', {
+        resource: { type: 'Collection', summary: 'My private collection' },
+        contentType: MIME_TYPES.JSON,
+        permissions: { user: { uri: ownerUri, read: true, write: true } },
+        webId: 'system'
+      });
+
+      await expect(
+        broker.call('activitypub.collection.get', { resourceUri: privateCollectionUri, webId: ownerUri })
+      ).resolves.toMatchObject({ id: privateCollectionUri });
+
+      await expect(
+        broker.call('activitypub.collection.get', {
+          resourceUri: privateCollectionUri,
+          webId: 'http://localhost:3000/users/other'
+        })
+      ).rejects.toMatchObject({ code: 403 });
+
+      await expect(
+        broker.call('activitypub.collection.get', { resourceUri: privateCollectionUri, webId: 'anon' })
+      ).rejects.toMatchObject({ code: 403 });
     });
   });
 });

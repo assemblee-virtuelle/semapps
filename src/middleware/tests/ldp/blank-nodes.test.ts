@@ -28,8 +28,7 @@ const projectWithBlankNodes = (label: string) => ({
 const countBlankNodes = async () => {
   const [result] = await broker.call('triplestore.query', {
     query: 'SELECT (COUNT(*) AS ?count) WHERE { ?s ?p ?o . FILTER(isBLANK(?s)) }',
-    accept: MIME_TYPES.JSON,
-    webId: 'system'
+    accept: MIME_TYPES.JSON
   });
   return parseInt(result.count.value, 10);
 };

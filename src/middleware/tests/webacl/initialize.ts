@@ -10,10 +10,10 @@ import * as CONFIG from '../config.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const initialize = async () => {
+const initialize = async (cacher: any = CONFIG.ACTIVATE_CACHE) => {
   const broker = new ServiceBroker({
     // @ts-expect-error TS(2322): Type '{ name: string; created(broker: any): void; ... Remove this comment to see the full error message
-    middlewares: [CacherMiddleware(CONFIG.ACTIVATE_CACHE), WebAclMiddleware({ baseUrl: CONFIG.HOME_URL })],
+    middlewares: [CacherMiddleware(cacher), WebAclMiddleware({ baseUrl: CONFIG.HOME_URL })],
     logger: {
       type: 'Console',
       options: {
@@ -29,9 +29,9 @@ const initialize = async () => {
       baseUrl: CONFIG.HOME_URL,
       baseDir: path.resolve(__dirname, '..'),
       triplestore: {
-        url: CONFIG.SPARQL_ENDPOINT,
-        user: CONFIG.JENA_USER,
-        password: CONFIG.JENA_PASSWORD,
+        url: CONFIG.TRIPLESTORE_URL,
+        user: CONFIG.TRIPLESTORE_USER,
+        password: CONFIG.TRIPLESTORE_PASSWORD,
         mainDataset: CONFIG.MAIN_DATASET
       },
       ontologies: [pair],

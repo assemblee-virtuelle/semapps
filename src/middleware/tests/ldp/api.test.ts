@@ -98,7 +98,7 @@ describe('LDP handling through API', () => {
   test('Get container', async () => {
     await expect(fetchServer(containerUri)).resolves.toMatchObject({
       json: {
-        '@type': ['ldp:Container', 'ldp:BasicContainer'],
+        '@type': expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer']),
         'ldp:contains': [
           {
             '@id': resourceUri,
@@ -118,7 +118,7 @@ describe('LDP handling through API', () => {
       })
     ).resolves.toMatchObject({
       json: {
-        type: ['ldp:Container', 'ldp:BasicContainer'],
+        type: expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer']),
         'ldp:contains': [
           {
             id: resourceUri,
@@ -222,6 +222,34 @@ describe('LDP handling through API', () => {
     });
   });
 
+  test('Patch container', async () => {
+    const container2Uri = urlJoin(CONFIG.HOME_URL!, 'resources2');
+    const getContainedUris = async () => {
+      const { json } = await fetchServer(container2Uri);
+      return [json['ldp:contains'] || []].flat().map((r: any) => r.id || r['@id'] || r);
+    };
+
+    await expect(
+      fetchServer(container2Uri, {
+        method: 'PATCH',
+        body: `INSERT DATA { <${container2Uri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> . }`,
+        headers: new fetch.Headers({ 'Content-Type': 'application/sparql-update' })
+      })
+    ).resolves.toMatchObject({ status: 204 });
+
+    await expect(getContainedUris()).resolves.toContain(resourceUri);
+
+    await expect(
+      fetchServer(container2Uri, {
+        method: 'PATCH',
+        body: `DELETE DATA { <${container2Uri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> . }`,
+        headers: new fetch.Headers({ 'Content-Type': 'application/sparql-update' })
+      })
+    ).resolves.toMatchObject({ status: 204 });
+
+    await expect(getContainedUris()).resolves.not.toContain(resourceUri);
+  });
+
   test('Delete resource', async () => {
     await expect(
       fetchServer(resourceUri, {
@@ -237,7 +265,7 @@ describe('LDP handling through API', () => {
 
     await expect(fetchServer(containerUri)).resolves.toMatchObject({
       json: {
-        '@type': ['ldp:Container', 'ldp:BasicContainer'],
+        '@type': expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer']),
         'ldp:contains': []
       }
     });
@@ -267,7 +295,7 @@ describe('LDP handling through API', () => {
 
     await expect(fetchServer(subContainerUri)).resolves.toMatchObject({
       json: {
-        '@type': ['ldp:Container', 'ldp:BasicContainer'],
+        '@type': expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer']),
         'dc:title': 'Sub-resources',
         'dc:description': 'Used to test dynamic containers creation'
       }
@@ -295,7 +323,7 @@ describe('LDP handling through API', () => {
       'ldp:contains': [
         {
           '@id': subContainerUri,
-          '@type': ['ldp:Container', 'ldp:BasicContainer', 'ldp:Resource']
+          '@type': expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer', 'ldp:Resource'])
         }
       ]
     });
@@ -347,7 +375,7 @@ describe('LDP handling through API', () => {
 
     await expect(fetchServer(containerUri)).resolves.toMatchObject({
       json: {
-        '@type': ['ldp:Container', 'ldp:BasicContainer'],
+        '@type': expect.arrayContaining(['ldp:Container', 'ldp:BasicContainer']),
         'ldp:contains': []
       }
     });

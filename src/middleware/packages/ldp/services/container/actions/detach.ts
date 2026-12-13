@@ -32,8 +32,10 @@ const Schema = {
           ${isRemoteContainer ? '}' : ''}
         }
       `,
-      webId
+      webId: 'system'
     });
+
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateContainer', { containerUri });
 
     if (!isRemoteContainer && !ctx.meta.skipEmitEvent) {
       ctx.emit(

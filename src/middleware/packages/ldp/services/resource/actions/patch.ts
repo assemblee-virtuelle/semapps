@@ -57,6 +57,11 @@ const Schema = {
     if (!triplesToAdd && !triplesToRemove)
       throw new MoleculerError('No triples to add or to remove', 400, 'BAD_REQUEST');
 
+    if (webId !== 'system') {
+      if (triplesToAdd) triplesToAdd = this.filterCreator(triplesToAdd, resourceUri);
+      if (triplesToRemove) triplesToRemove = this.filterCreator(triplesToRemove, resourceUri);
+    }
+
     // Build the SPARQL update
     const sparqlUpdate = {
       type: 'update',
@@ -82,8 +87,7 @@ const Schema = {
     }
 
     await ctx.call('triplestore.update', {
-      query: sparqlUpdate,
-      webId
+      query: sparqlUpdate
     });
 
     const returnValues = {
@@ -94,6 +98,8 @@ const Schema = {
       webId,
       dataset: ctx.meta.dataset
     };
+
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateResource', { resourceUri, dataset: ctx.meta.dataset });
 
     if (!ctx.meta.skipEmitEvent) {
       ctx.emit('ldp.resource.patched', returnValues, { meta: { webId: null, dataset: null } });

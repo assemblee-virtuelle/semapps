@@ -49,9 +49,9 @@ const initialize = async (port: any, mainDataset: any, accountsDataset: any, que
       baseUrl,
       baseDir: path.resolve(__dirname, '..'),
       triplestore: {
-        url: CONFIG.SPARQL_ENDPOINT,
-        user: CONFIG.JENA_USER,
-        password: CONFIG.JENA_PASSWORD,
+        url: CONFIG.TRIPLESTORE_URL,
+        user: CONFIG.TRIPLESTORE_USER,
+        password: CONFIG.TRIPLESTORE_PASSWORD,
         mainDataset
       },
       containers,

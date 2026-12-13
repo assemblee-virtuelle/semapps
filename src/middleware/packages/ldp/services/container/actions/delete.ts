@@ -17,8 +17,7 @@ const Schema = {
         WHERE {
           <${containerUri}> ?p1 ?o1 .
         }
-      `,
-      webId
+      `
     });
 
     // Detach the container from parent containers after deletion, otherwise the permissions may fail
@@ -36,6 +35,8 @@ const Schema = {
       dataset: ctx.meta.dataset,
       webId
     };
+
+    if (this.broker.cacher) await ctx.call('ldp.cache.invalidateContainer', { containerUri });
 
     if (!ctx.meta.skipEmitEvent) {
       ctx.emit('ldp.container.deleted', returnValues, { meta: { webId: null, dataset: null } });

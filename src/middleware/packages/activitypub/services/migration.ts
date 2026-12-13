@@ -30,8 +30,7 @@ const ActivitypubMigrationSchema = {
             WHERE {
               ?collectionUri a as:Collection
             }
-          `,
-          webId: 'system'
+          `
         });
       }
     }

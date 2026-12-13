@@ -21,8 +21,7 @@ const Schema = {
         'http://purl.org/dc/terms/title': title,
         'http://purl.org/dc/terms/description': description
       },
-      contentType: MIME_TYPES.JSON,
-      webId
+      contentType: MIME_TYPES.JSON
     });
 
     ctx.emit('ldp.container.created', { containerUri, options, webId });

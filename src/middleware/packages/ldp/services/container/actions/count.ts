@@ -24,8 +24,7 @@ const Schema = {
           <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?s1 .
           ${await this.buildResourcesFiltersQuery(ctx)}
         }
-      `,
-      webId: 'system'
+      `
     });
 
     return parseInt(results[0].count.value, 10);

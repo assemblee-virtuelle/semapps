@@ -1,7 +1,9 @@
 import urlJoin from 'url-join';
+import { cleanCacheByUri } from '../../utils.ts';
 import type { ServiceSchema } from 'moleculer';
 import getByTypeAction from './actions/getByType.ts';
 import getByUriAction from './actions/getByUri.ts';
+import getContainerUriAction from './actions/getContainerUri.ts';
 import getUriAction from './actions/getUri.ts';
 import listAction from './actions/list.ts';
 import registerAction from './actions/register.ts';
@@ -19,6 +21,7 @@ const LdpRegistrySchema = {
   actions: {
     getByType: getByTypeAction,
     getByUri: getByUriAction,
+    getContainerUri: getContainerUriAction,
     getUri: getUriAction,
     list: listAction,
     register: registerAction
@@ -37,15 +40,22 @@ const LdpRegistrySchema = {
     }
   },
   events: {
-    'auth.registered': {
+    'ldp.resource.deleted': {
+      async handler(ctx: any) {
+        if (this.broker.cacher) {
+          await cleanCacheByUri(this.broker.cacher, `${this.name}.getContainerUri`, ctx.params.resourceUri);
+        }
+      }
+    },
+    'webid.created': {
       async handler(ctx) {
-        const { webId, accountData } = ctx.params;
+        const { webId } = ctx.params;
         // We want to add user's containers only in Pod provider config
 
         if (this.settings.podProvider) {
           const storageUrl: string = await ctx.call('solid-storage.getUrl', { webId });
 
-          const registeredContainers = await this.actions.list({ dataset: accountData.username }, { parentCtx: ctx });
+          const registeredContainers = await this.actions.list({}, { parentCtx: ctx });
 
           // Go through each registered container.
           for (const options of Object.values(registeredContainers)) {

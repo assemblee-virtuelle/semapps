@@ -47,8 +47,7 @@ export const action = {
         WHERE { GRAPH <${this.settings.graphName}> {
           <${groupUri}> vcard:hasMember <${memberId}> .
         } }
-        `,
-      webId: 'system'
+        `
     });
   }
 } satisfies ActionSchema;

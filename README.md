@@ -27,11 +27,9 @@ We use the [Moleculer](https://moleculer.services/) micro-service framework to h
 
 ### Triple store
 
-We have customized the [Jena Fuseki](https://jena.apache.org/documentation/fuseki2/) triplestore to make it compliant with the WAC (WebACL) standards.
+We use [Oxigraph](https://github.com/oxigraph/oxigraph), with a server which handles one dataset per Pod and implements the Fuseki HTTP API: [oxigraph-docker](https://github.com/activitypods/oxigraph-docker). It is available as a Docker image on [Docker Hub](https://hub.docker.com/r/activitypods/oxigraph).
 
-It is available as a Docker image on [Docker Hub](https://hub.docker.com/orgs/semapps/repositories)
-
-[More information...](https://semapps.org/docs/triplestore)
+[Jena Fuseki](https://jena.apache.org/documentation/fuseki2/) can still be used. Our image with a WAC extension, used by previous versions of SemApps, is in the [src/jena](src/jena) directory.
 
 ### Frontend
 

@@ -7,10 +7,6 @@ const Schema = {
     uri: {
       type: 'string'
     },
-    webId: {
-      type: 'string',
-      optional: true
-    },
     dataset: {
       type: 'string',
       optional: true
@@ -21,7 +17,6 @@ const Schema = {
     }
   },
   async handler(ctx) {
-    const webId = ctx.params.webId || ctx.meta.webId || 'anon';
     const dataset = ctx.params.dataset || ctx.meta.dataset || this.settings.mainDataset;
 
     if (!(await ctx.call('triplestore.dataset.exist', { dataset })))
@@ -36,7 +31,6 @@ const Schema = {
         }
       `,
       accept: MIME_TYPES.JSON,
-      webId,
       dataset
     });
 

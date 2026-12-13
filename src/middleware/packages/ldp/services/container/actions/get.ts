@@ -47,6 +47,8 @@ const Schema = {
     let { webId } = ctx.params;
     webId = webId || ctx.meta.webId || 'anon';
 
+    await ctx.call('permissions.check', { uri: containerUri, type: 'container', mode: 'acl:Read', webId });
+
     const { accept } = {
       ...(await ctx.call('ldp.registry.getByUri', { containerUri })),
       ...ctx.params
@@ -66,8 +68,7 @@ const Schema = {
           MINUS { <${containerUri}> ldp:contains ?o } .
         }
       `,
-      accept,
-      webId: 'system'
+      accept
     });
 
     if (Object.keys(containerResults).length === 1 && containerResults['@context']) {
@@ -113,11 +114,7 @@ const Schema = {
           ${orderQuery}
           ${limitQuery}
         `,
-        accept,
-        // Without WebACL checks: Fuseki checks the permissions triple by triple, which made this query take up to
-        // several minutes on big containers (56 ms without). The permissions are checked below by ldp.resource.get,
-        // and the resources that can't be read are left out. Only URIs are returned by this query.
-        webId: 'system'
+        accept
       });
 
       const resourcesUris = resourcesResults?.map((node: any) => node.s1.value);

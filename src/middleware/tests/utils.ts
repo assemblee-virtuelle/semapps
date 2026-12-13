@@ -4,9 +4,9 @@ import Redis from 'ioredis';
 import * as CONFIG from './config.ts';
 
 export const listDatasets = async () => {
-  const response = await fetch(`${CONFIG.SPARQL_ENDPOINT}$/datasets`, {
+  const response = await fetch(`${CONFIG.TRIPLESTORE_URL}$/datasets`, {
     headers: {
-      Authorization: `Basic ${Buffer.from(`${CONFIG.JENA_USER}:${CONFIG.JENA_PASSWORD}`).toString('base64')}`
+      Authorization: `Basic ${Buffer.from(`${CONFIG.TRIPLESTORE_USER}:${CONFIG.TRIPLESTORE_PASSWORD}`).toString('base64')}`
     }
   });
 
@@ -20,12 +20,12 @@ export const listDatasets = async () => {
 
 export const clearDataset = (dataset: any) =>
   // @ts-expect-error TS(2345): Argument of type 'string | undefined' is not assig... Remove this comment to see the full error message
-  fetch(urlJoin(CONFIG.SPARQL_ENDPOINT, dataset, 'update'), {
+  fetch(urlJoin(CONFIG.TRIPLESTORE_URL, dataset, 'update'), {
     method: 'POST',
     body: 'update=CLEAR+ALL', // DROP+ALL is not working with WebACL datasets !
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
-      Authorization: `Basic ${Buffer.from(`${CONFIG.JENA_USER}:${CONFIG.JENA_PASSWORD}`).toString('base64')}`
+      Authorization: `Basic ${Buffer.from(`${CONFIG.TRIPLESTORE_USER}:${CONFIG.TRIPLESTORE_PASSWORD}`).toString('base64')}`
     }
   });
 

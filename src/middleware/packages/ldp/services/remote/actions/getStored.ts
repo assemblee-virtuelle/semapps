@@ -42,6 +42,15 @@ const Schema = {
 
     // If resource exists
     if (graphName !== false) {
+      // The mirror graph is readable by everyone. Other copies have the rights of the containers they are attached to.
+      if (
+        !graphName &&
+        webId !== 'system' &&
+        !(await ctx.call('permissions.has', { uri: resourceUri, type: 'resource', mode: 'acl:Read', webId }))
+      ) {
+        throw new MoleculerError('Forbidden', 403, 'ACCESS_DENIED', { status: 'Forbidden' });
+      }
+
       const blankNodesQuery = buildBlankNodesQuery(4);
 
       let result = await ctx.call('triplestore.query', {
@@ -58,7 +67,7 @@ const Schema = {
           }
         `,
         accept,
-        webId
+        webId: 'system'
       });
 
       // If we asked for JSON-LD, frame it in order to have clean, consistent results

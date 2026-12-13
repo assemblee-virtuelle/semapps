@@ -35,11 +35,11 @@ const WebaclCacheSchema = {
     invalidateAllUserRightsOnPod: {
       async handler(ctx) {
         if (this.broker.cacher) {
-          const { webId, podOwner } = ctx.params;
-          await this.broker.cacher.clean(`webacl.resource.getRights:${podOwner}|**|${webId}`);
-          await this.broker.cacher.clean(`webacl.resource.hasRights:${podOwner}|**|${webId}`);
-          await this.broker.cacher.clean(`webacl.resource.getRights:${podOwner}/**|**|${webId}`);
-          await this.broker.cacher.clean(`webacl.resource.hasRights:${podOwner}/**|**|${webId}`);
+          const { webId, podWebId } = ctx.params;
+          await this.broker.cacher.clean(`webacl.resource.getRights:${podWebId}|**|${webId}`);
+          await this.broker.cacher.clean(`webacl.resource.hasRights:${podWebId}|**|${webId}`);
+          await this.broker.cacher.clean(`webacl.resource.getRights:${podWebId}/**|**|${webId}`);
+          await this.broker.cacher.clean(`webacl.resource.hasRights:${podWebId}/**|**|${webId}`);
         }
       }
     },

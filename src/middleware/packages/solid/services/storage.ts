@@ -31,10 +31,7 @@ const SolidStorageSchema = {
         const { username } = ctx.params;
         if (!username) throw new Error('Cannot create Solid storage without a username');
 
-        await ctx.call('triplestore.dataset.create', {
-          dataset: username,
-          secure: true
-        });
+        await ctx.call('triplestore.dataset.create', { dataset: username });
 
         ctx.meta.dataset = username;
 
@@ -55,7 +52,7 @@ const SolidStorageSchema = {
     }
   },
   events: {
-    'auth.registered': {
+    'webid.created': {
       async handler(ctx) {
         const { webId } = ctx.params;
         this.logger.info('Storage event registration entered. WebId', webId);

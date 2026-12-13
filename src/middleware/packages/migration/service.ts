@@ -30,8 +30,7 @@ const MigrationSchema = {
             INSERT { ?s <${newPredicate}> ?o . }
             WHERE { ?s <${oldPredicate}> ?o . }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
       }
     },
@@ -66,8 +65,7 @@ const MigrationSchema = {
             INSERT { <${newResourceUri}> ?p ?o }
             WHERE { <${oldResourceUri}> ?p ?o }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         await ctx.call('triplestore.update', {
@@ -76,8 +74,7 @@ const MigrationSchema = {
             INSERT { ?s ?p <${newResourceUri}> }
             WHERE { ?s ?p <${oldResourceUri}> }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         await ctx.call('triplestore.update', {
@@ -87,8 +84,7 @@ const MigrationSchema = {
             INSERT { ?s ?p <${newResourceUri}> }
             WHERE { ?s ?p <${oldResourceUri}> }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         const oldContainerUri = getContainerFromUri(oldResourceUri);
@@ -101,8 +97,7 @@ const MigrationSchema = {
             INSERT { <${newContainerUri}> ldp:contains <${newResourceUri}> }
             WHERE { <${oldContainerUri}> ldp:contains <${newResourceUri}> }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         await this.actions.moveAclRights({ newResourceUri, oldResourceUri, dataset }, { parentCtx: ctx });
@@ -122,8 +117,7 @@ const MigrationSchema = {
             INSERT { <${newGroupUri}> ?p ?o }
             WHERE { <${oldGroupUri}> ?p ?o }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         await ctx.call('triplestore.update', {
@@ -133,8 +127,7 @@ const MigrationSchema = {
             INSERT { ?s ?p <${newGroupUri}> }
             WHERE { ?s ?p <${oldGroupUri}> }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         await this.actions.moveAclRights(
@@ -161,8 +154,7 @@ const MigrationSchema = {
               INSERT { <${newResourceAclUri}> ?p ?o }
               WHERE { <${oldResourceAclUri}> ?p ?o }
             `,
-            dataset,
-            webId: 'system'
+            dataset
           });
         }
       }
@@ -179,8 +171,7 @@ const MigrationSchema = {
             DELETE { ?groupUri <http://www.w3.org/2006/vcard/ns#hasMember> <${userUri}> }
             WHERE { ?groupUri <http://www.w3.org/2006/vcard/ns#hasMember> <${userUri}> }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
 
         // Remove all authorization given specifically to this user
@@ -190,8 +181,7 @@ const MigrationSchema = {
             DELETE { ?authorizationUri <http://www.w3.org/ns/auth/acl#agent> <${userUri}> }
             WHERE { ?authorizationUri <http://www.w3.org/ns/auth/acl#agent> <${userUri}> }
           `,
-          dataset,
-          webId: 'system'
+          dataset
         });
       }
     }

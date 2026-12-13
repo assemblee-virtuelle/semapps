@@ -14,6 +14,7 @@ import updateMethod from './methods/update';
 import { createHttpClient, createAuthFetch } from './fetchUtil';
 import { uploadFile } from './utils/handleFiles';
 import normalizeConfig from './utils/normalizeConfig';
+import fetchPodServer from './utils/fetchPodServer';
 import expandTypes from './utils/expandTypes';
 import getOntologiesFromContext from './utils/getOntologiesFromContext';
 import { Configuration, RuntimeConfiguration, SemanticDataProvider } from './types';
@@ -21,6 +22,23 @@ import { Configuration, RuntimeConfiguration, SemanticDataProvider } from './typ
 const dataProvider = (originalConfig: Configuration): SemanticDataProvider => {
   // Keep in memory for refresh
   let config: RuntimeConfiguration;
+  const configListeners = new Set<(c: RuntimeConfiguration) => void>();
+  const pendingPodServers: Record<string, Promise<RuntimeConfiguration>> = {};
+
+  const setConfig = (newConfig: RuntimeConfiguration) => {
+    config = newConfig;
+    configListeners.forEach(listener => listener(config));
+  };
+
+  // Other pods than the user's one (e.g. groups), added when they are needed
+  const addPodServer = async (webId: string) => {
+    const server = await fetchPodServer(webId, config.httpClient);
+    const dataServers = { ...config.dataServers, [webId]: server };
+    const authFetch = createAuthFetch(dataServers);
+    config.dataset.setContext('solid', { fetch: authFetch });
+    setConfig(await normalizeConfig({ ...config, dataServers, httpClient: createHttpClient(dataServers), authFetch }));
+    return config;
+  };
 
   const prepareConfig = async () => {
     const fetchJson = createHttpClient(originalConfig.dataServers);
@@ -76,6 +94,7 @@ const dataProvider = (originalConfig: Configuration): SemanticDataProvider => {
     config = await normalizeConfig(config);
 
     console.debug('Config after plugins', config);
+    setConfig(config);
   };
 
   // Immediately call the preload plugins
@@ -114,6 +133,19 @@ const dataProvider = (originalConfig: Configuration): SemanticDataProvider => {
     refreshConfig: async () => {
       await prepareConfig();
       return config;
+    },
+    addPodServer: async (webId: string) => {
+      await prepareConfigPromise;
+      if (config.dataServers[webId]) return config;
+      pendingPodServers[webId] ??= addPodServer(webId).finally(() => delete pendingPodServers[webId]);
+      return pendingPodServers[webId];
+    },
+    // Async because react-admin's useDataProvider expects a promise from every method
+    onConfigChange: async (listener: (c: RuntimeConfiguration) => void) => {
+      configListeners.add(listener);
+      return () => {
+        configListeners.delete(listener);
+      };
     }
   };
 };

@@ -19,8 +19,7 @@ const Schema = {
           <${resourceUri}> a ?type .
         }
       `,
-      accept: MIME_TYPES.JSON,
-      webId: 'system'
+      accept: MIME_TYPES.JSON
     });
 
     return result.map((node: any) => node.type.value);

@@ -7,9 +7,9 @@ var $bkNnK$sparqljs = require("sparqljs");
 var $bkNnK$cryptojsmd5 = require("crypto-js/md5");
 var $bkNnK$reactadmin = require("react-admin");
 var $bkNnK$urljoin = require("url-join");
+var $bkNnK$changecase = require("change-case");
 var $bkNnK$jwtdecode = require("jwt-decode");
 var $bkNnK$httplinkheader = require("http-link-header");
-var $bkNnK$changecase = require("change-case");
 var $bkNnK$react = require("react");
 var $bkNnK$reactjsxruntime = require("react/jsx-runtime");
 var $bkNnK$tssreactmui = require("tss-react/mui");
@@ -45,6 +45,7 @@ $parcel$export(module.exports, "buildSparqlQuery", () => $1d6ef12386121fca$expor
 $parcel$export(module.exports, "buildBlankNodesQuery", () => $62e296927bdba02e$export$2e2bcd8739ae039);
 $parcel$export(module.exports, "getUriFromPrefix", () => $108795c3831be99f$export$2e2bcd8739ae039);
 $parcel$export(module.exports, "getPrefixFromUri", () => $8c4c0f0b55649ce6$export$2e2bcd8739ae039);
+$parcel$export(module.exports, "fetchDataRegistryContainers", () => $fd32526fd3a31112$export$2e2bcd8739ae039);
 $parcel$export(module.exports, "configureUserStorage", () => $89358cee13a17a31$export$2e2bcd8739ae039);
 $parcel$export(module.exports, "fetchAppRegistration", () => $c512de108ef5d674$export$2e2bcd8739ae039);
 $parcel$export(module.exports, "fetchDataRegistry", () => $cd772adda3024172$export$2e2bcd8739ae039);
@@ -191,15 +192,17 @@ const $6531da3b9e8c524a$var$parseServerKey = (serverKey, dataServers)=>{
 };
 // Return the list of servers keys in an array
 // parsing keywords like @all, @default, @pod and @authServer
+// The servers added on demand (other pods) are only used if their key is given
 const $6531da3b9e8c524a$var$parseServerKeys = (serverKeys, dataServers)=>{
+    const allServerKeys = Object.keys(dataServers).filter((serverKey)=>!dataServers[serverKey].onDemand);
     if (Array.isArray(serverKeys)) {
-        if (serverKeys.includes('@all')) return Object.keys(dataServers);
+        if (serverKeys.includes('@all')) return allServerKeys;
         else return serverKeys.map((serverKey)=>$6531da3b9e8c524a$var$parseServerKey(serverKey, dataServers));
     } else if (typeof serverKeys === 'string') {
-        if (serverKeys === '@all') return Object.keys(dataServers);
+        if (serverKeys === '@all') return allServerKeys;
         else if (serverKeys === '@remote') {
             const defaultServerKey = (0, $0a5fcc1f7fc2050f$export$2e2bcd8739ae039)('default', dataServers);
-            return Object.keys(dataServers).filter((serverKey)=>serverKey !== defaultServerKey);
+            return allServerKeys.filter((serverKey)=>serverKey !== defaultServerKey);
         } else return [
             $6531da3b9e8c524a$var$parseServerKey(serverKeys, dataServers)
         ];
@@ -932,7 +935,8 @@ const $95cbc03f25caf72a$var$getListMethod = (config)=>async (resourceId, params)
         } else if (dataModel.shapeTreeUri) containers = (0, $1d94774735aa9ea2$export$2e2bcd8739ae039)(dataModel.shapeTreeUri, params?.filter?._servers || dataModel.list?.servers, dataServers);
         else // Otherwise find the container URIs on the given servers (either in the filter or the data model)
         containers = (0, $047a107b0d203793$export$2e2bcd8739ae039)((0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(dataModel.types), params?.filter?._servers || dataModel.list?.servers, dataServers);
-        if (dataModel.list?.fetchContainer) return (0, $8c999cc29c8d6a6c$export$2e2bcd8739ae039)(containers, params, config);
+        // Without SPARQL endpoint (e.g. the pods of others), the containers are fetched
+        if (dataModel.list?.fetchContainer || containers.some((c)=>!dataServers[c.server]?.sparqlEndpoint)) return (0, $8c999cc29c8d6a6c$export$2e2bcd8739ae039)(containers, params, config);
         else return (0, $fdadbcf8133b8b4f$export$2e2bcd8739ae039)(containers, resourceId, params, config);
     };
 var $95cbc03f25caf72a$export$2e2bcd8739ae039 = $95cbc03f25caf72a$var$getListMethod;
@@ -1059,7 +1063,9 @@ var $ceaafb56f75454f0$export$2e2bcd8739ae039 = $ceaafb56f75454f0$var$updateMetho
         if (!url) throw new Error(`No URL provided on httpClient call`);
         const authServerKey = (0, $0a5fcc1f7fc2050f$export$2e2bcd8739ae039)('authServer', dataServers);
         const serverKey = (0, $68523d444fbb0b63$export$2e2bcd8739ae039)(url, dataServers);
-        const useProxy = serverKey !== authServerKey && // The server is different from the auth server.
+        // Other data servers may be declared on the same domain as the auth server (e.g. other Pods)
+        const isAuthServer = !!authServerKey && new URL(url).origin === new URL(dataServers[authServerKey].baseUrl).origin;
+        const useProxy = !isAuthServer && // The server is different from the auth server.
         !!dataServers[authServerKey]?.proxyUrl && // A proxy URL is configured on the auth server.
         dataServers[serverKey]?.noProxy !== true; // The server does not explicitly disable the proxy.
         const headers = new Headers(options.headers);
@@ -1095,7 +1101,7 @@ var $ceaafb56f75454f0$export$2e2bcd8739ae039 = $ceaafb56f75454f0$var$updateMetho
             });
         }
         // Add token if the server is the same as the auth server.
-        if (serverKey === authServerKey) {
+        if (isAuthServer) {
             const token = localStorage.getItem('token');
             if (token) headers.set('Authorization', `Bearer ${token}`);
         }
@@ -1220,6 +1226,170 @@ var $5e24772571dd1677$export$2e2bcd8739ae039 = $5e24772571dd1677$var$normalizeCo
 
 
 
+
+
+const $9232c0fad89a18f5$var$fetchContainerFromDataRegistration = async (dataRegistrationUri, httpClient)=>{
+    const { json: dataRegistration } = await httpClient(dataRegistrationUri, {
+        headers: new Headers({
+            Accept: 'application/ld+json',
+            Prefer: 'return=representation; include="http://www.w3.org/ns/ldp#PreferMinimalContainer"'
+        })
+    });
+    const shapeTreeUri = dataRegistration['interop:registeredShapeTree'];
+    let { json: shapeTree } = await (0, $bkNnK$reactadmin.fetchUtils).fetchJson(shapeTreeUri, {
+        headers: new Headers({
+            Accept: 'application/ld+json'
+        })
+    });
+    shapeTree = await (0, ($parcel$interopDefault($bkNnK$jsonld))).compact(shapeTree, {
+        st: 'http://www.w3.org/ns/shapetrees#',
+        skos: 'http://www.w3.org/2004/02/skos/core#',
+        expectsType: {
+            '@id': 'st:expectsType',
+            '@type': '@id'
+        },
+        shape: {
+            '@id': 'st:shape',
+            '@type': '@id'
+        },
+        describesInstance: {
+            '@id': 'st:describesInstance',
+            '@type': '@id'
+        },
+        label: {
+            '@id': 'skos:prefLabel',
+            '@container': '@language'
+        }
+    });
+    const container = {
+        uri: dataRegistration.id,
+        shapeTreeUri: shapeTreeUri,
+        label: shapeTree.label,
+        labelPredicate: shapeTree.describesInstance,
+        binaryResources: shapeTree.expectsType === 'st:NonRDFResource'
+    };
+    if (shapeTree.shape) {
+        const { json: shape } = await (0, $bkNnK$reactadmin.fetchUtils).fetchJson(shapeTree.shape, {
+            headers: new Headers({
+                Accept: 'application/ld+json'
+            })
+        });
+        container.types = shape?.[0]?.['http://www.w3.org/ns/shacl#targetClass']?.map((node)=>node?.['@id']);
+    }
+    return container;
+};
+var $9232c0fad89a18f5$export$2e2bcd8739ae039 = $9232c0fad89a18f5$var$fetchContainerFromDataRegistration;
+
+
+/**
+ * Return the containers of the data registrations of an agent (user, group...), by fetching its registry set
+ */ const $fd32526fd3a31112$var$fetchDataRegistryContainers = async (webId, httpClient)=>{
+    const { json: agent } = await httpClient(webId);
+    if (!agent['interop:hasRegistrySet']) throw new Error(`Agent ${webId} is missing interop:hasRegistrySet`);
+    const { json: registrySet } = await httpClient(agent['interop:hasRegistrySet']);
+    if (!registrySet['interop:hasDataRegistry']) throw new Error(`Agent ${webId} is missing interop:hasDataRegistry`);
+    const { json: dataRegistry } = await httpClient(registrySet['interop:hasDataRegistry']);
+    return Promise.all((0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(dataRegistry['interop:hasDataRegistration']).map((dataRegistrationUri)=>(0, $9232c0fad89a18f5$export$2e2bcd8739ae039)(dataRegistrationUri, httpClient)));
+};
+var $fd32526fd3a31112$export$2e2bcd8739ae039 = $fd32526fd3a31112$var$fetchDataRegistryContainers;
+
+
+
+
+
+/**
+ * Return the containers registered in the type indexes of an agent (user, group...)
+ * An index which cannot be read (such as the private index of someone else) is ignored
+ */ const $36ab75f1227e4bb8$var$fetchTypeIndexContainers = async (agent, baseUrl, httpClient)=>{
+    const typeRegistrations = {
+        public: [],
+        private: []
+    };
+    try {
+        if (agent['solid:publicTypeIndex']) {
+            const { json: publicTypeIndex } = await httpClient(agent['solid:publicTypeIndex']);
+            typeRegistrations.public = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(publicTypeIndex?.['solid:hasTypeRegistration']);
+        }
+    } catch (e) {
+        console.warn(`Unable to read the public type index of ${agent.id}`, e);
+    }
+    try {
+        if (agent['pim:preferencesFile']) {
+            const { json: preferencesFile } = await httpClient(agent['pim:preferencesFile']);
+            if (preferencesFile?.['solid:privateTypeIndex']) {
+                const { json: privateTypeIndex } = await httpClient(preferencesFile['solid:privateTypeIndex']);
+                typeRegistrations.private = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(privateTypeIndex?.['solid:hasTypeRegistration']);
+            }
+        }
+    } catch (e) {
+        console.warn(`Unable to read the private type index of ${agent.id}`, e);
+    }
+    const containers = [];
+    for (const mode of Object.keys(typeRegistrations))for (const typeRegistration of typeRegistrations[mode]){
+        const types = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(typeRegistration['solid:forClass']);
+        containers.push({
+            label: {
+                en: (0, $bkNnK$changecase.capitalCase)(types[0].split(':')[1], {
+                    separateNumbers: true
+                })
+            },
+            path: typeRegistration['solid:instanceContainer'].replace(baseUrl, ''),
+            types: await (0, $9ab033d1ec46b5da$export$2e2bcd8739ae039)(types, agent['@context']),
+            private: mode === 'private'
+        });
+    }
+    return containers;
+};
+var $36ab75f1227e4bb8$export$2e2bcd8739ae039 = $36ab75f1227e4bb8$var$fetchTypeIndexContainers;
+
+
+// The information of the existing containers prevails on the new ones with the same path
+const $d67b3b4ce9558337$var$mergeContainers = (containers, newContainers)=>{
+    const merged = [
+        ...containers
+    ];
+    for (const container of newContainers){
+        const index = merged.findIndex((c)=>c.path === container.path);
+        if (index !== -1) merged[index] = {
+            ...container,
+            ...merged[index]
+        };
+        else merged.push(container);
+    }
+    return merged;
+};
+var $d67b3b4ce9558337$export$2e2bcd8739ae039 = $d67b3b4ce9558337$var$mergeContainers;
+
+
+const $7b0e326fc991e828$export$5829b17d57f3a3fa = (webId, agent)=>agent['pim:storage'] || (0, ($parcel$interopDefault($bkNnK$urljoin)))(webId, 'data');
+/**
+ * Return the configuration of the data server of another pod than the user's one (group...), with the containers
+ * that can be read in its data registry and type indexes.
+ * Its SPARQL endpoint is reserved to its owner, so its containers are fetched instead.
+ */ const $7b0e326fc991e828$var$fetchPodServer = async (webId, httpClient)=>{
+    const { json: agent } = await httpClient(webId);
+    const server = {
+        baseUrl: $7b0e326fc991e828$export$5829b17d57f3a3fa(webId, agent),
+        onDemand: true,
+        containers: []
+    };
+    try {
+        const containers = await (0, $fd32526fd3a31112$export$2e2bcd8739ae039)(webId, httpClient);
+        server.containers = containers.map(({ uri: uri, ...container })=>({
+                ...container,
+                path: uri.replace(server.baseUrl, '')
+            }));
+    } catch (e) {
+        console.warn(`Unable to read the data registry of ${webId}`, e);
+    }
+    server.containers = (0, $d67b3b4ce9558337$export$2e2bcd8739ae039)(server.containers, await (0, $36ab75f1227e4bb8$export$2e2bcd8739ae039)(agent, server.baseUrl, httpClient));
+    return server;
+};
+var $7b0e326fc991e828$export$2e2bcd8739ae039 = $7b0e326fc991e828$var$fetchPodServer;
+
+
+
+
 const $fcf4eee3b18e8350$var$isURL = (value)=>(typeof value === 'string' || value instanceof String) && value.startsWith('http');
 const $fcf4eee3b18e8350$var$getOntologiesFromContextJson = (contextJson)=>{
     const ontologies = {};
@@ -1250,6 +1420,31 @@ var $fcf4eee3b18e8350$export$2e2bcd8739ae039 = $fcf4eee3b18e8350$var$getOntologi
 const $5eeade28ff354aaa$var$dataProvider = (originalConfig)=>{
     // Keep in memory for refresh
     let config;
+    const configListeners = new Set();
+    const pendingPodServers = {};
+    const setConfig = (newConfig)=>{
+        config = newConfig;
+        configListeners.forEach((listener)=>listener(config));
+    };
+    // Other pods than the user's one (e.g. groups), added when they are needed
+    const addPodServer = async (webId)=>{
+        const server = await (0, $7b0e326fc991e828$export$2e2bcd8739ae039)(webId, config.httpClient);
+        const dataServers = {
+            ...config.dataServers,
+            [webId]: server
+        };
+        const authFetch = (0, $837f5837e4147e21$export$1ac69e0fa5b5498b)(dataServers);
+        config.dataset.setContext('solid', {
+            fetch: authFetch
+        });
+        setConfig(await (0, $5e24772571dd1677$export$2e2bcd8739ae039)({
+            ...config,
+            dataServers: dataServers,
+            httpClient: (0, $837f5837e4147e21$export$5ff1805767bd358a)(dataServers),
+            authFetch: authFetch
+        }));
+        return config;
+    };
     const prepareConfig = async ()=>{
         const fetchJson = (0, $837f5837e4147e21$export$5ff1805767bd358a)(originalConfig.dataServers);
         const authFetchFn = (0, $837f5837e4147e21$export$1ac69e0fa5b5498b)(originalConfig.dataServers);
@@ -1293,6 +1488,7 @@ const $5eeade28ff354aaa$var$dataProvider = (originalConfig)=>{
         if (!config.returnFailedResources) config.returnFailedResources = false;
         config = await (0, $5e24772571dd1677$export$2e2bcd8739ae039)(config);
         console.debug('Config after plugins', config);
+        setConfig(config);
     };
     // Immediately call the preload plugins
     const prepareConfigPromise = prepareConfig();
@@ -1326,6 +1522,19 @@ const $5eeade28ff354aaa$var$dataProvider = (originalConfig)=>{
         refreshConfig: async ()=>{
             await prepareConfig();
             return config;
+        },
+        addPodServer: async (webId)=>{
+            await prepareConfigPromise;
+            if (config.dataServers[webId]) return config;
+            pendingPodServers[webId] ??= addPodServer(webId).finally(()=>delete pendingPodServers[webId]);
+            return pendingPodServers[webId];
+        },
+        // Async because react-admin's useDataProvider expects a promise from every method
+        onConfigChange: async (listener)=>{
+            configListeners.add(listener);
+            return ()=>{
+                configListeners.delete(listener);
+            };
         }
     };
 };
@@ -1346,6 +1555,8 @@ var $8c4c0f0b55649ce6$export$2e2bcd8739ae039 = $8c4c0f0b55649ce6$var$getPrefixFr
 
 
 
+
+
 /**
  * Adds `dataServers.user` properties to configuration (baseUrl, sparqlEndpoint, proxyUrl, ...).
  */ const $89358cee13a17a31$var$configureUserStorage = ()=>({
@@ -1361,11 +1572,13 @@ var $8c4c0f0b55649ce6$export$2e2bcd8739ae039 = $8c4c0f0b55649ce6$var$getPrefixFr
                     const newConfig = {
                         ...config
                     };
+                    // The user's Pod must be the only auth server, otherwise its proxy would not be used
+                    Object.values(newConfig.dataServers).forEach((server)=>delete server.authServer);
                     newConfig.dataServers[webId] = {
                         pod: true,
                         default: true,
                         authServer: true,
-                        baseUrl: user['pim:storage'] || (0, ($parcel$interopDefault($bkNnK$urljoin)))(webId, 'data'),
+                        baseUrl: (0, $7b0e326fc991e828$export$5829b17d57f3a3fa)(webId, user),
                         sparqlEndpoint: user.endpoints?.['void:sparqlEndpoint'] || (0, ($parcel$interopDefault($bkNnK$urljoin)))(webId, 'sparql'),
                         proxyUrl: user.endpoints?.proxyUrl,
                         containers: []
@@ -1389,59 +1602,14 @@ var $89358cee13a17a31$export$2e2bcd8739ae039 = $89358cee13a17a31$var$configureUs
 
 
 
-
 const $37dc42f6e1c3b4af$var$getContainerFromDataRegistration = async (dataRegistrationUri, config)=>{
-    const { json: dataRegistration } = await config.httpClient(dataRegistrationUri, {
-        headers: new Headers({
-            Accept: 'application/ld+json',
-            Prefer: 'return=representation; include="http://www.w3.org/ns/ldp#PreferMinimalContainer"'
-        })
-    });
-    const shapeTreeUri = dataRegistration['interop:registeredShapeTree'];
-    let { json: shapeTree } = await (0, $bkNnK$reactadmin.fetchUtils).fetchJson(shapeTreeUri, {
-        headers: new Headers({
-            Accept: 'application/ld+json'
-        })
-    });
-    shapeTree = await (0, ($parcel$interopDefault($bkNnK$jsonld))).compact(shapeTree, {
-        st: 'http://www.w3.org/ns/shapetrees#',
-        skos: 'http://www.w3.org/2004/02/skos/core#',
-        expectsType: {
-            '@id': 'st:expectsType',
-            '@type': '@id'
-        },
-        shape: {
-            '@id': 'st:shape',
-            '@type': '@id'
-        },
-        describesInstance: {
-            '@id': 'st:describesInstance',
-            '@type': '@id'
-        },
-        label: {
-            '@id': 'skos:prefLabel',
-            '@container': '@language'
-        }
-    });
+    const { uri: uri, ...container } = await (0, $9232c0fad89a18f5$export$2e2bcd8739ae039)(dataRegistrationUri, config.httpClient);
     const userStorage = (0, $0a5fcc1f7fc2050f$export$2e2bcd8739ae039)('default', config.dataServers);
     const { baseUrl: baseUrl } = config.dataServers[userStorage];
-    const containerPath = dataRegistration.id.replace(baseUrl, '');
-    const container = {
-        path: containerPath,
-        shapeTreeUri: shapeTreeUri,
-        label: shapeTree.label,
-        labelPredicate: shapeTree.describesInstance,
-        binaryResources: shapeTree.expectsType === 'st:NonRDFResource'
+    return {
+        ...container,
+        path: uri.replace(baseUrl, '')
     };
-    if (shapeTree.shape) {
-        const { json: shape } = await (0, $bkNnK$reactadmin.fetchUtils).fetchJson(shapeTree.shape, {
-            headers: new Headers({
-                Accept: 'application/ld+json'
-            })
-        });
-        container.types = shape?.[0]?.['http://www.w3.org/ns/shacl#targetClass']?.map((node)=>node?.['@id']);
-    }
-    return container;
 };
 var $37dc42f6e1c3b4af$export$2e2bcd8739ae039 = $37dc42f6e1c3b4af$var$getContainerFromDataRegistration;
 
@@ -1525,19 +1693,16 @@ var $c512de108ef5d674$export$2e2bcd8739ae039 = $c512de108ef5d674$var$fetchAppReg
                 const payload = (0, ($parcel$interopDefault($bkNnK$jwtdecode)))(token);
                 const webId = payload.webId || payload.webid; // Currently we must deal with both formats
                 if (!config.dataServers[webId]) throw new Error(`You must configure the user storage first with the configureUserStorage plugin`);
-                const { json: user } = await config.httpClient(webId);
-                if (!user['interop:hasRegistrySet']) throw new Error(`User ${webId} is missing interop:hasRegistrySet`);
-                const { json: registrySet } = await config.httpClient(user['interop:hasRegistrySet']);
-                if (!registrySet['interop:hasDataRegistry']) throw new Error(`User ${webId} is missing interop:hasDataRegistry`);
-                const { json: dataRegistry } = await config.httpClient(registrySet['interop:hasDataRegistry']);
-                if (dataRegistry['interop:hasDataRegistration']) {
-                    const results = await Promise.all(dataRegistry['interop:hasDataRegistration'].map((dataRegistrationUri)=>{
-                        return (0, $37dc42f6e1c3b4af$export$2e2bcd8739ae039)(dataRegistrationUri, config);
-                    }));
+                const containers = await (0, $fd32526fd3a31112$export$2e2bcd8739ae039)(webId, config.httpClient);
+                if (containers.length > 0) {
+                    const { baseUrl: baseUrl } = config.dataServers[webId];
                     const newConfig = {
                         ...config
                     };
-                    newConfig.dataServers[webId].containers?.push(...results.flat());
+                    newConfig.dataServers[webId].containers?.push(...containers.map(({ uri: uri, ...container })=>({
+                            ...container,
+                            path: uri.replace(baseUrl, '')
+                        })));
                     return newConfig;
                 }
             }
@@ -1546,7 +1711,6 @@ var $c512de108ef5d674$export$2e2bcd8739ae039 = $c512de108ef5d674$var$fetchAppReg
         }
     });
 var $cd772adda3024172$export$2e2bcd8739ae039 = $cd772adda3024172$var$fetchDataRegistry;
-
 
 
 
@@ -1568,45 +1732,12 @@ var $cd772adda3024172$export$2e2bcd8739ae039 = $cd772adda3024172$var$fetchDataRe
                 const webId = payload.webId || payload.webid; // Currently we must deal with both formats
                 if (!config.dataServers[webId]) throw new Error(`You must configure the user storage first with the configureUserStorage plugin`);
                 const { json: user } = await config.httpClient(webId);
-                const typeRegistrations = {
-                    public: [],
-                    private: []
-                };
-                if (user['solid:publicTypeIndex']) {
-                    const { json: publicTypeIndex } = await config.httpClient(user['solid:publicTypeIndex']);
-                    if (publicTypeIndex) typeRegistrations.public = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(publicTypeIndex['solid:hasTypeRegistration']);
-                }
-                if (user['pim:preferencesFile']) {
-                    const { json: preferencesFile } = await config.httpClient(user['pim:preferencesFile']);
-                    if (preferencesFile?.['solid:privateTypeIndex']) {
-                        const { json: privateTypeIndex } = await config.httpClient(preferencesFile['solid:privateTypeIndex']);
-                        typeRegistrations.private = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(privateTypeIndex['solid:hasTypeRegistration']);
-                    }
-                }
-                if (typeRegistrations.public.length > 0 || typeRegistrations.private.length > 0) {
+                const containers = await (0, $36ab75f1227e4bb8$export$2e2bcd8739ae039)(user, config.dataServers[webId].baseUrl, config.httpClient);
+                if (containers.length > 0) {
                     const newConfig = {
                         ...config
                     };
-                    for (const mode of Object.keys(typeRegistrations))for (const typeRegistration of typeRegistrations[mode]){
-                        const types = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(typeRegistration['solid:forClass']);
-                        const container = {
-                            label: {
-                                en: (0, $bkNnK$changecase.capitalCase)(types[0].split(':')[1], {
-                                    separateNumbers: true
-                                })
-                            },
-                            path: typeRegistration['solid:instanceContainer'].replace(newConfig.dataServers[webId].baseUrl, ''),
-                            types: await (0, $9ab033d1ec46b5da$export$2e2bcd8739ae039)(types, user['@context']),
-                            private: mode === 'private'
-                        };
-                        const containerIndex = newConfig.dataServers[webId].containers.findIndex((c)=>c.path === container.path);
-                        if (containerIndex !== -1) // If a container with this URI already exist, add type registration information if they are not set
-                        newConfig.dataServers[webId].containers[containerIndex] = {
-                            ...container,
-                            ...newConfig.dataServers[webId].containers[containerIndex]
-                        };
-                        else newConfig.dataServers[webId].containers.push(container);
-                    }
+                    newConfig.dataServers[webId].containers = (0, $d67b3b4ce9558337$export$2e2bcd8739ae039)(newConfig.dataServers[webId].containers, containers);
                     return newConfig;
                 }
             }
@@ -1687,21 +1818,24 @@ var $1395e306228d41f2$export$2e2bcd8739ae039 = $1395e306228d41f2$var$fetchVoidEn
 const $9def35f4441a9bb2$var$useDataProviderConfig = ()=>{
     const dataProvider = (0, $bkNnK$reactadmin.useDataProvider)();
     const [config, setConfig] = (0, $bkNnK$react.useState)();
-    const [isLoading, setIsLoading] = (0, $bkNnK$react.useState)(false);
     (0, $bkNnK$react.useEffect)(()=>{
-        if (!isLoading && !config) {
-            setIsLoading(true);
-            dataProvider.getConfig().then((c)=>{
-                setConfig(c);
-                setIsLoading(false);
-            });
-        }
+        let unsubscribe;
+        let unmounted = false;
+        dataProvider.getConfig().then((c)=>{
+            if (!unmounted) setConfig(c);
+        });
+        // Updated when pods are added or when the user logs in or out
+        dataProvider.onConfigChange(setConfig).then((u)=>{
+            if (unmounted) u();
+            else unsubscribe = u;
+        });
+        return ()=>{
+            unmounted = true;
+            unsubscribe?.();
+        };
     }, [
         dataProvider,
-        setConfig,
-        config,
-        setIsLoading,
-        isLoading
+        setConfig
     ]);
     return config;
 };
@@ -1760,7 +1894,8 @@ const $3158e0dc13ffffaa$var$useContainers = (resourceId, serverKeys)=>{
     const dataModels = (0, $20621bc841a5205a$export$2e2bcd8739ae039)();
     const dataServers = (0, $c9933a88e2acc4da$export$2e2bcd8739ae039)();
     const [containers, setContainers] = (0, $bkNnK$react.useState)([]);
-    // Warning: if serverKeys change, the containers list will not be updated (otherwise we have an infinite re-render loop)
+    // A string, as an array given inline would change on every render
+    const serverKeysDep = (0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(serverKeys).join(',');
     (0, $bkNnK$react.useEffect)(()=>{
         if (dataServers && dataModels) {
             if (resourceId) {
@@ -1768,14 +1903,15 @@ const $3158e0dc13ffffaa$var$useContainers = (resourceId, serverKeys)=>{
                 setContainers((0, $047a107b0d203793$export$2e2bcd8739ae039)((0, $e6fbab1f303bdb93$export$2e2bcd8739ae039)(dataModel.types), serverKeys, dataServers));
             } else {
                 const parsedServerKeys = (0, $6531da3b9e8c524a$export$2e2bcd8739ae039)(serverKeys || '@all', dataServers);
-                setContainers(parsedServerKeys.map((serverKey)=>dataServers[serverKey].containers).flat());
+                setContainers(parsedServerKeys.map((serverKey)=>dataServers[serverKey]?.containers || []).flat());
             }
         }
     }, [
         dataModels,
         dataServers,
         setContainers,
-        resourceId
+        resourceId,
+        serverKeysDep
     ]);
     return containers;
 };
@@ -1939,8 +2075,9 @@ var $413b0e8af6982264$export$2e2bcd8739ae039 = $413b0e8af6982264$var$useGetExter
 
 const $d602250066d4ff3e$var$useGetPrefixFromUri = ()=>{
     const config = (0, $9def35f4441a9bb2$export$2e2bcd8739ae039)();
-    return (0, $bkNnK$react.useCallback)((uri)=>(0, $8c4c0f0b55649ce6$export$2e2bcd8739ae039)(uri, config.ontologies), [
-        config?.ontologies
+    // The config is loaded asynchronously
+    return (0, $bkNnK$react.useCallback)((uri)=>config ? (0, $8c4c0f0b55649ce6$export$2e2bcd8739ae039)(uri, config.ontologies) : uri, [
+        config
     ]);
 };
 var $d602250066d4ff3e$export$2e2bcd8739ae039 = $d602250066d4ff3e$var$useGetPrefixFromUri;

@@ -20,6 +20,9 @@ import type { ServiceSchema } from 'moleculer';
  * - `notify:rate` the channel's min duration between firing events.
  *
  * Note: modifying a channel resource using the ldp API will not take effect until a server restart.
+ *
+ * Channels which only live as long as a connection (`persistChannels: false`) are kept in memory: they are
+ * costly to write in the Pod, and would be useless after a restart. Their URI is served by the endpoint.
  */
 const Schema = {
   // name: 'solid-notifications.provider.<ChannelType>',
@@ -30,6 +33,7 @@ const Schema = {
     typePredicate: null, // E.g. 'notify:WebhookChannel2023', defaults to `notify:${this.settings.channelType}`,
     acceptedTypes: [], // E.g. ['notify:WebhookChannel2023'],
     sendOrReceive: null, // Either 'send' or 'receive' (will set `sendTo` or `receiveFrom` URIs).
+    persistChannels: true,
 
     baseUrl: null,
     // ControlledContainerMixin
@@ -70,8 +74,26 @@ const Schema = {
 
     this.channels = [];
 
-    // Do not await all channels to be loaded
-    this.loadChannelsFromDb({ removeOldChannels: true });
+    if (this.settings.persistChannels) {
+      // Do not await all channels to be loaded
+      this.loadChannelsFromDb({ removeOldChannels: true });
+    } else {
+      this.channelsUrl = urlJoin(this.settings.baseUrl, this.settings.endpoint.path, 'channel');
+      await this.broker.call('api.addRoute', {
+        route: {
+          name: `channels-${this.name}`,
+          path: urlJoin(this.settings.endpoint.path, 'channel'),
+          authorization: false,
+          authentication: false,
+          aliases: {
+            'GET /:id': `${this.name}.getChannel`,
+            'DELETE /:id': `${this.name}.deleteChannel`
+          }
+        }
+      });
+      // Channels persisted by previous versions
+      this.deleteChannelsFromDb();
+    }
   },
   actions: {
     endpointPost: {
@@ -96,25 +118,35 @@ const Schema = {
         if (!exists) throw new E.BadRequestError('Cannot watch non-existing resource');
 
         // Ensure topic can be watched by the authenticated agent
-        const rights = await ctx.call('webacl.resource.hasRights', {
-          resourceUri: topic,
-          rights: { read: true },
-          webId
-        });
+        const canRead = await ctx.call('permissions.has', { uri: topic, mode: 'acl:Read', webId });
         // TODO: Should a client without read rights know about the existence of that resource?
-        if (!rights.read) throw new E.ForbiddenError('You need acl:Read rights on the resource');
+        if (!canRead) throw new E.ForbiddenError('You need acl:Read rights on the resource');
 
-        // Find container URI from topic (must be stored on same Pod)
+        // The Pod of the topic, where persisted channels are stored
         // @ts-expect-error TS(2345): Argument of type 'string | undefined' is not assig... Remove this comment to see the full error message
         const topicWebId = urlJoin(this.settings.baseUrl, getDatasetFromUri(topic));
-        const channelContainerUri = await this.actions.getContainerUri({ webId: topicWebId }, { parentCtx: ctx });
 
         // Create receiveFrom URI if needed (e.g. for web sockets).
         const receiveFrom =
           (this.settings.sendOrReceive === 'receive' && (await this.createReceiveFromUri(topic, webId))) || undefined;
         const sendTo = (this.settings.sendOrReceive === 'send' && sendToParam) || undefined;
 
+        if (!this.settings.persistChannels) {
+          const channel = {
+            id: urlJoin(this.channelsUrl, uuidV4()),
+            topic,
+            sendTo,
+            receiveFrom,
+            webId: topicWebId
+          };
+          this.channels.push(channel);
+          this.onChannelCreated(channel);
+          ctx.meta.$responseType = 'application/ld+json';
+          return this.serializeChannel(channel);
+        }
+
         // Post channel on Pod
+        const channelContainerUri = await this.actions.getContainerUri({ webId: topicWebId }, { parentCtx: ctx });
         const channelUri = await this.actions.post(
           {
             containerUri: channelContainerUri,
@@ -150,6 +182,25 @@ const Schema = {
           },
           { parentCtx: ctx }
         );
+      }
+    },
+
+    getChannel: {
+      handler(ctx) {
+        const channel = this.channels.find((c: any) => c.id === urlJoin(this.channelsUrl, ctx.params.id));
+        if (!channel) throw new E.NotFoundError();
+        ctx.meta.$responseType = 'application/ld+json';
+        return this.serializeChannel(channel);
+      }
+    },
+
+    // Like the CSS, anyone with the URI of the channel can delete it
+    deleteChannel: {
+      handler(ctx) {
+        const channel = this.channels.find((c: any) => c.id === urlJoin(this.channelsUrl, ctx.params.id));
+        if (!channel) throw new E.NotFoundError();
+        this.removeChannel(channel);
+        ctx.meta.$statusCode = 204;
       }
     },
 
@@ -226,6 +277,36 @@ const Schema = {
     }
   },
   methods: {
+    serializeChannel(channel) {
+      return {
+        '@context': ['https://www.w3.org/ns/activitystreams', { notify: 'http://www.w3.org/ns/solid/notifications#' }],
+        id: channel.id,
+        type: this.settings.typePredicate,
+        'notify:topic': channel.topic,
+        'notify:sendTo': channel.sendTo,
+        'notify:receiveFrom': channel.receiveFrom
+      };
+    },
+    removeChannel(channel) {
+      this.channels = this.channels.filter((c: any) => c !== channel);
+      this.onChannelDeleted(channel);
+    },
+    async deleteChannelsFromDb() {
+      const accounts = await this.broker.call('auth.account.find');
+      for (const { webId } of accounts) {
+        let container;
+        try {
+          container = await this.actions.list({ webId });
+        } catch (e) {
+          continue; // No channels container
+        }
+        for (const channel of arrayOf(container['ldp:contains'])) {
+          await this.broker
+            .call('ldp.resource.delete', { resourceUri: channel.id || channel['@id'], webId: 'system' })
+            .catch(() => undefined);
+        }
+      }
+    },
     async getModified(resourceUri) {
       // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
       return await this.broker.call('ldp.resource.get', { resourceUri, webId: 'system' })?.['dc:modified'];

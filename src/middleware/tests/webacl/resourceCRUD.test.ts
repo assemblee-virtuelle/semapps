@@ -119,7 +119,6 @@ describe('middleware CRUD resource with perms', () => {
           ?auth ?p <${resourceUri}>.
           FILTER (?p IN (acl:accessTo, acl:default ) )
           ?auth ?p2 ?o  } }`,
-        webId: 'system',
         accept: MIME_TYPES.JSON
       });
 

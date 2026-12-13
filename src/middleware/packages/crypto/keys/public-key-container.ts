@@ -30,9 +30,6 @@ const KeysPublicContainerSchema = {
       if (webId === 'anon' || webId === 'system') throw new Error('Key resource must be created for registered webId.');
 
       return {
-        anon: {
-          read: true
-        },
         user: {
           uri: webId,
           read: true,
@@ -41,6 +38,7 @@ const KeysPublicContainerSchema = {
         }
       };
     },
+    publicRead: true,
     excludeFromMirror: false,
     // Disallow PATCH & PUT, to prevent keys from being overwritten
     controlledActions: {
