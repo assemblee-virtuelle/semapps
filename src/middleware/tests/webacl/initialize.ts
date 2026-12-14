@@ -11,6 +11,8 @@ import * as CONFIG from '../config.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const initialize = async (cacher: any = CONFIG.ACTIVATE_CACHE) => {
+  await clearDataset(CONFIG.MAIN_DATASET);
+
   const broker = new ServiceBroker({
     // @ts-expect-error TS(2322): Type '{ name: string; created(broker: any): void; ... Remove this comment to see the full error message
     middlewares: [CacherMiddleware(cacher), WebAclMiddleware({ baseUrl: CONFIG.HOME_URL })],

@@ -72,4 +72,28 @@ describe('Permissions are checked before the cache', () => {
       broker.call('ldp.resource.patch', { resourceUri, triplesToAdd: [triple] }, { meta: { webId: alice } })
     ).resolves.not.toThrow();
   });
+
+  test('A cached container cannot be listed once removed from the group', async () => {
+    const containerUri = `${CONFIG.HOME_URL}resources`;
+
+    const { groupUri } = await broker.call('webacl.group.create', { groupSlug: 'readers', webId: 'system' });
+    await broker.call('webacl.group.addMember', { groupUri, memberUri: bob, webId: 'system' });
+
+    await broker.call('webacl.resource.deleteAllRights', { resourceUri: containerUri }, { meta: { webId: 'system' } });
+    await broker.call('webacl.resource.addRights', {
+      resourceUri: containerUri,
+      newRights: { group: { uri: groupUri, read: true } },
+      webId: 'system'
+    });
+
+    await expect(
+      broker.call('ldp.container.get', { containerUri, accept: MIME_TYPES.JSON }, { meta: { webId: bob } })
+    ).resolves.toMatchObject({ '@id': containerUri });
+
+    await broker.call('webacl.group.removeMember', { groupUri, memberUri: bob, webId: 'system' });
+
+    await expect(
+      broker.call('ldp.container.get', { containerUri, accept: MIME_TYPES.JSON }, { meta: { webId: bob } })
+    ).rejects.toMatchObject({ code: 403 });
+  });
 });

@@ -11,6 +11,7 @@ const checks: Record<string, (params: any) => Check> = {
     mode: params.triplesToRemove?.length > 0 ? 'acl:Update' : 'acl:Append'
   }),
   'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Delete' }),
+  'ldp.container.get': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Read' }),
   'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Create' }),
   'ldp.container.delete': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Delete' }),
   'ldp.container.patch': params => ({
