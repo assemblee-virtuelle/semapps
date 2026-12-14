@@ -119,7 +119,8 @@ export const action = {
       // @ts-expect-error TS(18046): 'ctx.params.resourceUri' is of type 'unknown'.
       return ctx.params.resourceUri.startsWith(this.settings.baseUrl);
     },
-    keys: ['resourceUri', 'rights', 'webId']
+    // On a Pod provider, a copy of a resource of another Pod has the same URI but its own rights
+    keys: ['resourceUri', 'rights', 'webId', '#dataset']
   },
   async handler(ctx) {
     let { resourceUri, webId, rights } = ctx.params;

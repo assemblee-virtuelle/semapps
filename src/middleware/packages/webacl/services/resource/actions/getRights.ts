@@ -219,7 +219,7 @@ export const action = {
     skipResourceCheck: { type: 'boolean', default: false }
   },
   cache: {
-    keys: ['resourceUri', 'accept', 'webId', '#webId']
+    keys: ['resourceUri', 'accept', 'webId', '#webId', '#dataset']
   },
   async handler(ctx) {
     let { resourceUri, webId, accept, skipResourceCheck } = ctx.params;

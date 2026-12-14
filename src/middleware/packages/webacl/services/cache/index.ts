@@ -36,10 +36,11 @@ const WebaclCacheSchema = {
       async handler(ctx) {
         if (this.broker.cacher) {
           const { webId, podWebId } = ctx.params;
-          await this.broker.cacher.clean(`webacl.resource.getRights:${podWebId}|**|${webId}`);
-          await this.broker.cacher.clean(`webacl.resource.hasRights:${podWebId}|**|${webId}`);
-          await this.broker.cacher.clean(`webacl.resource.getRights:${podWebId}/**|**|${webId}`);
-          await this.broker.cacher.clean(`webacl.resource.hasRights:${podWebId}/**|**|${webId}`);
+          // The last key is the dataset
+          await this.broker.cacher.clean(`webacl.resource.getRights:${podWebId}|**|${webId}|*`);
+          await this.broker.cacher.clean(`webacl.resource.hasRights:${podWebId}|**|${webId}|*`);
+          await this.broker.cacher.clean(`webacl.resource.getRights:${podWebId}/**|**|${webId}|*`);
+          await this.broker.cacher.clean(`webacl.resource.hasRights:${podWebId}/**|**|${webId}|*`);
         }
       }
     },
