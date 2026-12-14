@@ -23,6 +23,8 @@ const CollectionService = {
       'https://www.w3.org/ns/activitystreams#OrderedCollection'
     ],
     accept: MIME_TYPES.JSON,
+    // Necessary for apps to now where to create their collections
+    typeIndex: 'public',
     activateTombstones: false,
     permissions: {},
     // These default permissions can be overridden by providing
