@@ -131,6 +131,17 @@ const Schema = {
           (this.settings.sendOrReceive === 'receive' && (await this.createReceiveFromUri(topic, webId))) || undefined;
         const sendTo = (this.settings.sendOrReceive === 'send' && sendToParam) || undefined;
 
+        // Asking again for the same webhook returns the existing channel, so that clients can do it on every start
+        const existingChannel = sendTo && this.channels.find((c: any) => c.topic === topic && c.sendTo === sendTo);
+        if (existingChannel) {
+          ctx.meta.$responseType = 'application/ld+json';
+          if (!this.settings.persistChannels) return this.serializeChannel(existingChannel);
+          return this.actions.get(
+            { resourceUri: existingChannel.id, accept: MIME_TYPES.JSON, webId: 'system' },
+            { parentCtx: ctx }
+          );
+        }
+
         if (!this.settings.persistChannels) {
           const channel = {
             id: urlJoin(this.channelsUrl, uuidV4()),
