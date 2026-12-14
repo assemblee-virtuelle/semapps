@@ -22,10 +22,10 @@ const Schema = {
             query: `
               SELECT ?file
               WHERE {
-                <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?file .
+                GRAPH <${containerUri}> { <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?file . }
                 FILTER NOT EXISTS {
-                  ?s ?p ?file .
-                  FILTER(?s != <${containerUri}>)
+                  GRAPH ?g { ?s ?p ?file . }
+                  FILTER(?g != <${containerUri}>)
                 }
               }
             `

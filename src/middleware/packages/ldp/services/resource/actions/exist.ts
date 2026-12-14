@@ -1,4 +1,3 @@
-import rdf from '@rdfjs/data-model';
 import type { ActionSchema } from 'moleculer';
 
 const Schema = {
@@ -11,17 +10,7 @@ const Schema = {
   async handler(ctx) {
     const { resourceUri, acceptTombstones } = ctx.params;
 
-    let exist = await ctx.call('triplestore.tripleExist', {
-      triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s'))
-    });
-
-    // If this is a remote URI and the resource is not found in default graph, also look in mirror graph
-    if (!exist && (await ctx.call('ldp.remote.isRemote', { resourceUri }))) {
-      exist = await ctx.call('triplestore.tripleExist', {
-        triple: rdf.quad(rdf.namedNode(resourceUri), rdf.variable('p'), rdf.variable('s')),
-        graphName: this.settings.mirrorGraphName
-      });
-    }
+    const exist = await ctx.call('triplestore.named-graph.exist', { uri: resourceUri });
 
     // If resource exists but we don't want tombstones, check the resource type
     if (exist && !acceptTombstones) {

@@ -2,7 +2,9 @@ import jsonld from 'jsonld';
 import { JsonLdParser } from 'jsonld-streaming-parser';
 import streamifyString from 'streamify-string';
 import type { ServiceSchema } from 'moleculer';
-import { arrayOf, isURI } from '../../utils/utils.ts';
+import { arrayOf, isObject, isURI } from '../../utils/utils.ts';
+
+const getId = (node: any) => node?.id || node?.['@id'];
 
 const JsonldParserSchema = {
   name: 'jsonld.parser' as const,
@@ -44,6 +46,45 @@ const JsonldParserSchema = {
       handler(ctx) {
         const { input, frame, options } = ctx.params;
         return this.jsonld.frame(input, frame, options);
+      }
+    },
+
+    // Frame the nodes of a document, embedding them in a single root node if possible
+    // Otherwise (nodes which cannot be reached from a single node), return a @graph without embedding
+    frameAndEmbed: {
+      async handler(ctx) {
+        const { input, rootNode } = ctx.params;
+        const jsonContext = ctx.params.jsonContext || (await ctx.call('jsonld.context.get'));
+
+        const result = await this.actions.frame(
+          { input, frame: { '@context': jsonContext }, options: { embed: '@once', omitGraph: false } },
+          { parentCtx: ctx }
+        );
+
+        const allNodes = arrayOf(result['@graph']);
+
+        const embeddedNodesUris = new Set();
+        this.collectEmbeddedNodesUris(allNodes, embeddedNodesUris);
+
+        const topNodes = allNodes.filter(
+          (node: any) => getId(node) && Object.keys(node).length > 1 && !embeddedNodesUris.has(getId(node))
+        );
+
+        let frame;
+        if (topNodes.length === 0 && allNodes.some((node: any) => getId(node) === rootNode)) {
+          // Nodes embedding each other: start from the root node
+          frame = { '@context': jsonContext, '@id': rootNode };
+        } else if (topNodes.length === 1) {
+          // Reframe from the top node, otherwise the IDs of the blank nodes would be visible
+          frame = { '@context': jsonContext, '@id': getId(topNodes[0]) };
+        } else {
+          return await this.actions.frame(
+            { input, frame: { '@context': jsonContext }, options: { embed: '@never', omitGraph: false } },
+            { parentCtx: ctx }
+          );
+        }
+
+        return await this.actions.frame({ input, frame, options: { embed: '@once' } }, { parentCtx: ctx });
       }
     },
 
@@ -144,6 +185,19 @@ const JsonldParserSchema = {
         }
 
         return expandedTypes;
+      }
+    }
+  },
+  methods: {
+    collectEmbeddedNodesUris(value: any, embeddedNodesUris: Set<any>, level = 0) {
+      if (Array.isArray(value)) {
+        value.forEach(item => this.collectEmbeddedNodesUris(item, embeddedNodesUris, level + 1));
+      } else if (isObject(value)) {
+        // Nodes of the first level are not embedded
+        if (getId(value) && level > 1) embeddedNodesUris.add(getId(value));
+        for (const propValue of Object.values(value)) {
+          this.collectEmbeddedNodesUris(propValue, embeddedNodesUris, level + 1);
+        }
       }
     }
   }

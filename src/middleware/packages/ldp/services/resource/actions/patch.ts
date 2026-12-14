@@ -1,3 +1,4 @@
+import rdf from '@rdfjs/data-model';
 import type { ActionSchema } from 'moleculer';
 
 import moleculer from 'moleculer';
@@ -73,7 +74,7 @@ const Schema = {
       // @ts-expect-error TS(2345): Argument of type '{ updateType: string; delete: { ... Remove this comment to see the full error message
       sparqlUpdate.updates.push({
         updateType: 'delete',
-        delete: [{ type: 'bgp', triples: triplesToRemove }]
+        delete: [{ type: 'graph', name: rdf.namedNode(resourceUri), triples: triplesToRemove }]
       });
     }
 
@@ -82,7 +83,7 @@ const Schema = {
       // @ts-expect-error TS(2345): Argument of type '{ updateType: string; insert: { ... Remove this comment to see the full error message
       sparqlUpdate.updates.push({
         updateType: 'insert',
-        insert: [{ type: 'bgp', triples: triplesToAdd }]
+        insert: [{ type: 'graph', name: rdf.namedNode(resourceUri), triples: triplesToAdd }]
       });
     }
 

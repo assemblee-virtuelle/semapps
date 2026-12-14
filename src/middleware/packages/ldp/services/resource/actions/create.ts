@@ -49,8 +49,6 @@ const Schema = {
       throw new MoleculerError('The resource must contain a body member (a string)', 400, 'BAD_REQUEST');
 
     let newTriples = await this.bodyToTriples(body || resource, contentType);
-    // see PUT
-    newTriples = this.filterOtherNamedNodes(newTriples, resourceUri);
     if (webId !== 'system') {
       newTriples = this.filterCreator(newTriples, resourceUri);
       if (webId.startsWith('http')) {
@@ -59,24 +57,15 @@ const Schema = {
         );
       }
     }
-    // see PUT
-    newTriples = this.convertBlankNodesToVars(newTriples);
-    // see PUT
-    newTriples = this.removeDuplicatedVariables(newTriples);
 
-    const triplesToAdd = newTriples.reverse();
+    newTriples = this.removeDuplicatedBlankNodes(newTriples);
 
-    const newBlankNodes = newTriples.filter((triple: any) => triple.object.termType === 'Variable');
-
-    // Generate the query
-    let query = '';
-    if (triplesToAdd.length > 0) query += `INSERT { ${this.triplesToString(triplesToAdd)} } `;
-    query += 'WHERE { ';
-    if (newBlankNodes.length > 0) query += this.bindNewBlankNodes(newBlankNodes);
-    query += ` }`;
-
+    // The graph is created explicitly, so that it exists even without triples
     await ctx.call('triplestore.update', {
-      query
+      query: `
+        CREATE GRAPH <${resourceUri}> ;
+        INSERT DATA { GRAPH <${resourceUri}> { ${this.triplesToString(newTriples)} } }
+      `
     });
 
     // TODO See if using controlledAction is still necessary now blank nodes are automatically detected
