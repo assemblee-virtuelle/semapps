@@ -21,7 +21,7 @@ const Schema = {
       query: `
         SELECT (COUNT(DISTINCT ?s1) AS ?count)
         WHERE {
-          <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?s1 .
+          GRAPH <${containerUri}> { <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?s1 . }
           ${await this.buildResourcesFiltersQuery(ctx)}
         }
       `

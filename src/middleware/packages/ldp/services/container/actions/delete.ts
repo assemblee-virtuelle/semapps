@@ -1,4 +1,3 @@
-import { sanitizeSparqlQuery } from '@semapps/triplestore';
 import type { ActionSchema } from 'moleculer';
 
 const Schema = {
@@ -11,14 +10,7 @@ const Schema = {
     const { containerUri } = ctx.params;
     const webId = ctx.params.webId || ctx.meta.webId || 'anon';
 
-    await ctx.call('triplestore.update', {
-      query: sanitizeSparqlQuery`
-        DELETE
-        WHERE {
-          <${containerUri}> ?p1 ?o1 .
-        }
-      `
-    });
+    await ctx.call('triplestore.named-graph.delete', { uri: containerUri });
 
     // Detach the container from parent containers after deletion, otherwise the permissions may fail
     const parentContainers = await ctx.call('ldp.resource.getContainers', { resourceUri: containerUri });

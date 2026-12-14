@@ -62,8 +62,10 @@ const Schema = {
           <${containerUri}> ?p ?o .
         }
         WHERE {
-          <${containerUri}> ?p ?o .
-          MINUS { <${containerUri}> ldp:contains ?o } .
+          GRAPH <${containerUri}> {
+            <${containerUri}> ?p ?o .
+            FILTER(?p != ldp:contains)
+          }
         }
       `,
       accept
@@ -104,9 +106,9 @@ const Schema = {
           ${await ctx.call('ontologies.getRdfPrefixes')}
           SELECT ?s1 ${sortPredicate ? '(MIN(?value) AS ?sortValue)' : ''}
           WHERE {
-            <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?s1 .
+            GRAPH <${containerUri}> { <${containerUri}> <http://www.w3.org/ns/ldp#contains> ?s1 . }
             ${filtersQuery}
-            ${sortPredicate ? `OPTIONAL { ?s1 <${expandedSortPredicate}> ?value }` : ''}
+            ${sortPredicate ? `OPTIONAL { GRAPH ?s1 { ?s1 <${expandedSortPredicate}> ?value } }` : ''}
           }
           ${sortPredicate ? 'GROUP BY ?s1' : ''}
           ${orderQuery}

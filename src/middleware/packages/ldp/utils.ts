@@ -69,14 +69,14 @@ const buildFiltersQuery = (filters: any) => {
     Object.keys(filters).forEach((predicate, i) => {
       if (filters[predicate]) {
         where += `
-          FILTER EXISTS { 
+          FILTER EXISTS { GRAPH ?s1 {
             ?s1 ${isURI(predicate) ? `<${predicate}>` : predicate} ${
               isURI(filters[predicate]) ? `<${filters[predicate]}>` : `"${filters[predicate]}"`
-            } } .
+            } } } .
         `;
       } else {
         where += `
-          FILTER NOT EXISTS { ?s1 ${isURI(predicate) ? `<${predicate}>` : predicate} ?unwanted${i} } .
+          FILTER NOT EXISTS { GRAPH ?s1 { ?s1 ${isURI(predicate) ? `<${predicate}>` : predicate} ?unwanted${i} } } .
         `;
       }
     });
@@ -118,7 +118,7 @@ const buildSearchQuery = (keywords?: string, predicates?: string[]) => {
   return `
     FILTER EXISTS {
       ${predicates?.length ? `VALUES ?searchPredicate { ${predicates.map(p => `<${p}>`).join(' ')} }` : ''}
-      ?s1 ?searchPredicate ?searchValue .
+      GRAPH ?s1 { ?s1 ?searchPredicate ?searchValue . }
       FILTER(isLiteral(?searchValue) && REGEX(STR(?searchValue), "${escapeSparqlString(pattern)}", "i"))
     }
   `;
@@ -137,9 +137,11 @@ const buildNearQuery = (near?: { latitude: number; longitude: number; radius: nu
   // Use parenthesis so that negative numbers can be used in the expressions
   const [latitude, longitude, radius] = [near.latitude, near.longitude, near.radius].map(n => `(${n})`);
   const geoPattern = `
-    ?s1 <http://www.w3.org/2006/vcard/ns#hasGeo> ?nearGeo .
-    ?nearGeo <http://www.w3.org/2006/vcard/ns#latitude> ?nearLatitude ;
-      <http://www.w3.org/2006/vcard/ns#longitude> ?nearLongitude .
+    GRAPH ?s1 {
+      ?s1 <http://www.w3.org/2006/vcard/ns#hasGeo> ?nearGeo .
+      ?nearGeo <http://www.w3.org/2006/vcard/ns#latitude> ?nearLatitude ;
+        <http://www.w3.org/2006/vcard/ns#longitude> ?nearLongitude .
+    }
   `;
   const math = (fn: string) => `<http://www.w3.org/2005/xpath-functions/math#${fn}>`;
   const rad = `${math('pi')}() / 180`;

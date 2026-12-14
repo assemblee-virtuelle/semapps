@@ -2,7 +2,7 @@ import jsonld from 'jsonld';
 import { JsonLdParser } from 'jsonld-streaming-parser';
 import streamifyString from 'streamify-string';
 import type { ServiceSchema } from 'moleculer';
-import { arrayOf, isObject, isURI } from '../../utils/utils.ts';
+import { arrayOf, isURI } from '../../utils/utils.ts';
 
 const getId = (node: any) => node?.id || node?.['@id'];
 
@@ -49,34 +49,32 @@ const JsonldParserSchema = {
       }
     },
 
-    // Frame the nodes of a document, embedding them in a single root node if possible
+    // Frame a flat JSON-LD document (as returned by the triplestore), embedding all nodes in a single node if possible
     // Otherwise (nodes which cannot be reached from a single node), return a @graph without embedding
     frameAndEmbed: {
       async handler(ctx) {
         const { input, rootNode } = ctx.params;
         const jsonContext = ctx.params.jsonContext || (await ctx.call('jsonld.context.get'));
 
-        const result = await this.actions.frame(
-          { input, frame: { '@context': jsonContext }, options: { embed: '@once', omitGraph: false } },
-          { parentCtx: ctx }
-        );
-
-        const allNodes = arrayOf(result['@graph']);
-
-        const embeddedNodesUris = new Set();
-        this.collectEmbeddedNodesUris(allNodes, embeddedNodesUris);
-
-        const topNodes = allNodes.filter(
-          (node: any) => getId(node) && Object.keys(node).length > 1 && !embeddedNodesUris.has(getId(node))
-        );
+        const nodes = arrayOf(input['@graph'] || input).filter((node: any) => getId(node));
+        const referencedIds = new Set();
+        for (const node of nodes) {
+          for (const [key, values] of Object.entries(node)) {
+            if (!key.startsWith('@')) {
+              for (const value of arrayOf(values)) {
+                if (getId(value)) referencedIds.add(getId(value));
+              }
+            }
+          }
+        }
+        const topNodesIds = nodes.map(getId).filter((id: any) => !referencedIds.has(id));
 
         let frame;
-        if (topNodes.length === 0 && allNodes.some((node: any) => getId(node) === rootNode)) {
-          // Nodes embedding each other: start from the root node
+        if (topNodesIds.length === 1) {
+          frame = { '@context': jsonContext, '@id': topNodesIds[0] };
+        } else if (topNodesIds.length === 0 && nodes.some((node: any) => getId(node) === rootNode)) {
+          // Nodes referencing each other
           frame = { '@context': jsonContext, '@id': rootNode };
-        } else if (topNodes.length === 1) {
-          // Reframe from the top node, otherwise the IDs of the blank nodes would be visible
-          frame = { '@context': jsonContext, '@id': getId(topNodes[0]) };
         } else {
           return await this.actions.frame(
             { input, frame: { '@context': jsonContext }, options: { embed: '@never', omitGraph: false } },
@@ -185,19 +183,6 @@ const JsonldParserSchema = {
         }
 
         return expandedTypes;
-      }
-    }
-  },
-  methods: {
-    collectEmbeddedNodesUris(value: any, embeddedNodesUris: Set<any>, level = 0) {
-      if (Array.isArray(value)) {
-        value.forEach(item => this.collectEmbeddedNodesUris(item, embeddedNodesUris, level + 1));
-      } else if (isObject(value)) {
-        // Nodes of the first level are not embedded
-        if (getId(value) && level > 1) embeddedNodesUris.add(getId(value));
-        for (const propValue of Object.values(value)) {
-          this.collectEmbeddedNodesUris(propValue, embeddedNodesUris, level + 1);
-        }
       }
     }
   }
