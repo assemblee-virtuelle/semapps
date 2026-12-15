@@ -15,48 +15,6 @@ const isMirror = (resourceUri: any, baseUrl: any) => {
   return !urlJoin(resourceUri, '/').startsWith(baseUrl);
 };
 
-const buildBlankNodesQuery = (depth: any) => {
-  const BASE_QUERY = '?s1 ?p1 ?o1 .';
-  let construct = BASE_QUERY;
-  let where = '';
-  if (depth > 0) {
-    let whereQueries = [];
-    whereQueries.push([BASE_QUERY]);
-    for (let i = 1; i <= depth; i++) {
-      construct += `\r\n?o${i} ?p${i + 1} ?o${i + 1} .`;
-      whereQueries.push([
-        ...whereQueries[whereQueries.length - 1],
-        `FILTER((isBLANK(?o${i}))) .`,
-        `?o${i} ?p${i + 1} ?o${i + 1} .`
-      ]);
-    }
-    where = `{\r\n${whereQueries.map(q1 => q1.join('\r\n')).join('\r\n} UNION {\r\n')}\r\n}`;
-  } else if (depth === 0) {
-    where = BASE_QUERY;
-  } else {
-    throw new Error('The depth of buildBlankNodesQuery should be 0 or more');
-  }
-  return { construct, where };
-};
-
-/**
- * SPARQL update deleting a resource with its blank nodes (on the same depth as ldp.resource.get), so that it
- * leaves no orphan blank nodes. This avoids triplestore.deleteOrphanBlankNodes, which scans the whole dataset.
- */
-const buildDeleteResourceQuery = (resourceUri: string, graphName?: string, depth = 4) => {
-  const { construct, where } = buildBlankNodesQuery(depth);
-  const inGraph = (pattern: string) => (graphName ? `GRAPH <${graphName}> { ${pattern} }` : pattern);
-  return `
-    DELETE {
-      ${inGraph(construct)}
-    }
-    WHERE {
-      BIND(<${resourceUri}> AS ?s1) .
-      ${inGraph(where)}
-    }
-  `;
-};
-
 const isURL = (value: any) => (typeof value === 'string' || value instanceof String) && value.startsWith('http');
 
 /** If the value starts with `http` or `urn:` */
@@ -301,8 +259,6 @@ const mapWithConcurrency = async <T, R>(items: T[], concurrency: number, fn: (it
 };
 
 export {
-  buildBlankNodesQuery,
-  buildDeleteResourceQuery,
   buildFiltersQuery,
   buildSearchQuery,
   buildNearQuery,

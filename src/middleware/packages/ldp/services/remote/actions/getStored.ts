@@ -1,6 +1,5 @@
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ActionSchema } from 'moleculer';
-import { buildBlankNodesQuery } from '../../../utils.ts';
 
 import moleculer from 'moleculer';
 const { Errors } = moleculer;
@@ -38,53 +37,32 @@ const Schema = {
       ...ctx.params
     };
 
-    const graphName = await this.actions.getGraph({ resourceUri, webId }, { parentCtx: ctx });
-
-    // If resource exists
-    if (graphName !== false) {
-      // The mirror graph is readable by everyone. Other copies have the rights of the containers they are attached to.
-      if (
-        !graphName &&
-        webId !== 'system' &&
-        !(await ctx.call('permissions.has', { uri: resourceUri, type: 'resource', mode: 'acl:Read', webId }))
-      ) {
-        throw new MoleculerError('Forbidden', 403, 'ACCESS_DENIED', { status: 'Forbidden' });
-      }
-
-      const blankNodesQuery = buildBlankNodesQuery(4);
-
-      let result = await ctx.call('triplestore.query', {
-        query: `
-          ${await ctx.call('ontologies.getRdfPrefixes')}
-          CONSTRUCT  {
-            ${blankNodesQuery.construct}
-          }
-          WHERE {
-            ${graphName ? `GRAPH <${graphName}> {` : ''}
-              BIND(<${resourceUri}> AS ?s1) .
-              ${blankNodesQuery.where}
-            ${graphName ? '}' : ''}
-          }
-        `,
-        accept,
-        webId: 'system'
-      });
-
-      // If we asked for JSON-LD, frame it in order to have clean, consistent results
-      if (accept === MIME_TYPES.JSON) {
-        result = await ctx.call('jsonld.parser.frame', {
-          input: result,
-          frame: {
-            '@context': jsonContext || (await ctx.call('jsonld.context.get')),
-            '@id': resourceUri
-          }
-        });
-      }
-
-      return result;
-    } else {
+    if (!(await ctx.call('triplestore.named-graph.exist', { uri: resourceUri }))) {
       throw new MoleculerError(`Resource Not found ${resourceUri} in dataset ${ctx.meta.dataset}`, 404, 'NOT_FOUND');
     }
+
+    // Stored copies have the rights of the containers they are attached to
+    if (
+      webId !== 'system' &&
+      !(await ctx.call('permissions.has', { uri: resourceUri, type: 'resource', mode: 'acl:Read', webId }))
+    ) {
+      throw new MoleculerError('Forbidden', 403, 'ACCESS_DENIED', { status: 'Forbidden' });
+    }
+
+    let result = await ctx.call('triplestore.query', {
+      query: `
+        ${await ctx.call('ontologies.getRdfPrefixes')}
+        CONSTRUCT { ?s ?p ?o }
+        WHERE { GRAPH <${resourceUri}> { ?s ?p ?o } }
+      `,
+      accept
+    });
+
+    if (accept === MIME_TYPES.JSON) {
+      result = await ctx.call('jsonld.parser.frameAndEmbed', { input: result, rootNode: resourceUri, jsonContext });
+    }
+
+    return result;
   }
 } satisfies ActionSchema;
 

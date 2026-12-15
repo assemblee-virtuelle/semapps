@@ -69,12 +69,7 @@ const Schema = {
             // We need to import the remote resource
             this.logger.info(`Importing ${resourceUri}...`);
             try {
-              await ctx.call('ldp.remote.store', {
-                resourceUri,
-                keepInSync: true,
-                mirrorGraph: true,
-                webId
-              });
+              await ctx.call('ldp.remote.store', { resourceUri, webId });
 
               // Now if the import went well, we can retry the attach
               await ctx.call('ldp.container.attach', { containerUri, resourceUri, webId });
@@ -99,7 +94,7 @@ const Schema = {
           // If the mirrored resource is not attached to any container anymore, it must be deleted.
           const containers = await ctx.call('ldp.resource.getContainers', { resourceUri });
           if (containers.length === 0 && isMirror(resourceUri, this.settings.baseUrl)) {
-            await ctx.call('ldp.remote.delete', { resourceUri });
+            await ctx.call('ldp.remote.delete', { resourceUri, webId });
           }
 
           resourcesRemoved.push(resourceUri);

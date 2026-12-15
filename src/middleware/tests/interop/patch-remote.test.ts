@@ -61,50 +61,13 @@ describe('Server2 imports a single resource from server1', () => {
     });
 
     await waitForExpect(async () => {
-      await expect(server2.call('ldp.remote.get', { resourceUri, strategy: 'cacheOnly' })).resolves.toMatchObject({
+      await expect(
+        server2.call('ldp.remote.get', { resourceUri, strategy: 'cacheOnly', webId: 'system' })
+      ).resolves.toMatchObject({
         id: resourceUri,
         type: 'pair:Resource',
-        'pair:label': 'My resource',
-        'semapps:singleMirroredResource': 'http://localhost:3001'
+        'pair:label': 'My resource'
       });
-    });
-  });
-
-  test('Resource updated on server1 is updated on server2', async () => {
-    await server1.call('ldp.resource.put', {
-      resource: {
-        '@context': {
-          '@vocab': 'http://virtual-assembly.org/ontologies/pair#'
-        },
-        '@id': resourceUri,
-        '@type': 'Resource',
-        label: 'My resource updated'
-      },
-      contentType: MIME_TYPES.JSON
-    });
-
-    // Force call of updateSingleMirroredResources
-    await server2.call('ldp.remote.runCron');
-
-    await waitForExpect(async () => {
-      await expect(server2.call('ldp.remote.get', { resourceUri, strategy: 'cacheOnly' })).resolves.toMatchObject({
-        id: resourceUri,
-        type: 'pair:Resource',
-        'pair:label': 'My resource updated',
-        'semapps:singleMirroredResource': 'http://localhost:3001'
-      });
-    });
-  });
-
-  test('Resource deleted on server1 is deleted on server2', async () => {
-    await server1.call('ldp.resource.delete', { resourceUri });
-
-    // Force call of updateSingleMirroredResources
-    await server2.call('ldp.remote.runCron');
-
-    await waitForExpect(async () => {
-      // @ts-expect-error TS(2304): Cannot find name 'expect'.
-      await expect(server2.call('ldp.remote.get', { resourceUri, strategy: 'cacheOnly' })).rejects.toThrow();
     });
   });
 });

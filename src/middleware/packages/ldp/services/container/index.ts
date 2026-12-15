@@ -34,7 +34,6 @@ const LdpContainerSchema = {
   settings: {
     baseUrl: null,
     podProvider: false,
-    mirrorGraphName: null,
     resourcesFetchConcurrency: 5
   },
   dependencies: ['triplestore', 'jsonld'],

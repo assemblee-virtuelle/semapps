@@ -41,6 +41,7 @@ describe('Cache of stored remote resources', () => {
     broker.call('triplestore.update', {
       query: `
         PREFIX pair: <http://virtual-assembly.org/ontologies/pair#>
+        WITH <${resourceUri}>
         DELETE { <${resourceUri}> pair:label ?label }
         INSERT { <${resourceUri}> pair:label "${label}" }
         WHERE { <${resourceUri}> pair:label ?label }

@@ -12,7 +12,6 @@
     "@semapps/ontologies": "1.4.0-next.3",
     "@semapps/sparql-endpoint": "1.4.0-next.3",
     "@semapps/triplestore": "1.4.0-next.3",
-    "@semapps/void": "1.4.0-next.3",
     "@semapps/webacl": "1.4.0-next.3",
     "@semapps/webfinger": "1.4.0-next.3",
     "@semapps/webid": "1.4.0-next.3",

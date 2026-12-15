@@ -96,12 +96,6 @@ const WebAclMiddleware = ({ baseUrl, podProvider = false, graphName = 'http://se
           switch (action.name) {
             case 'ldp.resource.create': {
               const resourceUri = ctx.params.resource['@id'] || ctx.params.resource.id;
-              // Do not add ACLs if this is a mirrored resource as WebACL are not activated on the mirror graph
-              if (
-                (await ctx.call('ldp.remote.isRemote', { resourceUri })) &&
-                (await ctx.call('ldp.remote.getGraph', { resourceUri })) === 'http://semapps.org/mirror'
-              )
-                return next(ctx);
               // We must add the permissions before inserting the resource
               await addRightsToNewResource(ctx, resourceUri, webId);
               break;
@@ -230,8 +224,8 @@ const WebAclMiddleware = ({ baseUrl, podProvider = false, graphName = 'http://se
 
             case 'ldp.remote.store': {
               const resourceUri = ctx.params.resourceUri || ctx.params.resource.id || ctx.params.resource['@id'];
-              // When a remote resource is stored in the default graph, give read permission to the logged user
-              if (!ctx.params.mirrorGraph && webId && webId !== 'system' && webId !== 'anon') {
+              // Give read permission on the stored remote resource to the logged user
+              if (webId && webId !== 'system' && webId !== 'anon') {
                 const dataset = podProvider ? getSlugFromUri(webId) : undefined;
                 await ctx.call(
                   'webacl.resource.addRights',

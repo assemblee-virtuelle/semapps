@@ -4,7 +4,7 @@ const E = moleculerWeb.Errors;
 import { MIME_TYPES } from '@semapps/mime-types';
 import { getType, arrayOf } from '@semapps/ldp';
 import type { ServiceSchema } from 'moleculer';
-import { collectionPermissionsWithAnonRead, getSlugFromUri, objectIdToCurrent } from '../../../utils.ts';
+import { collectionPermissionsWithAnonRead, getSlugFromUri } from '../../../utils.ts';
 import { ACTOR_TYPES } from '../../../constants.ts';
 import AwaitActivityMixin from '../../../mixins/await-activity.ts';
 
@@ -292,9 +292,7 @@ const OutboxService = {
         if (this.settings.podProvider) {
           // Store the activity in the dataset of the recipient
           await this.broker.call('ldp.remote.store', {
-            resource: objectIdToCurrent(activity),
-            mirrorGraph: false, // Store in default graph as activity may not be public
-            keepInSync: false, // Activities are immutable
+            resource: activity,
             webId: recipientUri,
             dataset
           });

@@ -9,7 +9,7 @@ import { AuthLocalService } from '@semapps/auth';
 import { CoreService } from '@semapps/core';
 import { InferenceService } from '@semapps/inference';
 import { pair } from '@semapps/ontologies';
-import { MirrorService, ObjectsWatcherMiddleware } from '@semapps/sync';
+import { ObjectsWatcherMiddleware } from '@semapps/sync';
 import { WebAclMiddleware, CacherMiddleware } from '@semapps/webacl';
 import { fileURLToPath } from 'url';
 import * as CONFIG from '../config.ts';
@@ -30,13 +30,7 @@ const containers = [
   }
 ];
 
-const initialize = async (
-  port: any,
-  mainDataset: any,
-  accountsDataset: any,
-  queueServiceDb: any,
-  serverToMirror: any
-) => {
+const initialize = async (port: any, mainDataset: any, accountsDataset: any, queueServiceDb: any) => {
   // Clear datasets
   await clearDataset(mainDataset);
   await clearDataset(accountsDataset);
@@ -90,7 +84,6 @@ const initialize = async (
       api: {
         port
       },
-      mirror: serverToMirror ? { servers: [serverToMirror] } : true,
       webid: {
         path: '/as/actor',
         acceptedTypes: [FULL_ACTOR_TYPES.PERSON, FULL_ACTOR_TYPES.APPLICATION]
@@ -100,16 +93,6 @@ const initialize = async (
 
   // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "activitypub.r... Remove this comment to see the full error message
   broker.createService({ mixins: [RelayService] });
-
-  if (serverToMirror) {
-    // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "mirror"; sett... Remove this comment to see the full error message
-    broker.createService({
-      mixins: [MirrorService],
-      settings: {
-        servers: [serverToMirror]
-      }
-    });
-  }
 
   // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "auth"; mixins... Remove this comment to see the full error message
   broker.createService({

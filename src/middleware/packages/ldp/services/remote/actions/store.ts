@@ -2,28 +2,21 @@ import { MIME_TYPES } from '@semapps/mime-types';
 import moleculerWeb from 'moleculer-web';
 const E = moleculerWeb.Errors;
 import type { ActionSchema } from 'moleculer';
-import { hasType, buildDeleteResourceQuery } from '../../../utils.ts';
+import { hasType } from '../../../utils.ts';
 
 const Schema = {
   visibility: 'public',
   params: {
     resourceUri: { type: 'string', optional: true },
     resource: { type: 'object', optional: true },
-    keepInSync: { type: 'boolean', default: false },
-    mirrorGraph: { type: 'boolean', default: false },
     webId: { type: 'string', optional: true },
     dataset: { type: 'string', optional: true }
   },
   async handler(ctx) {
-    let { resourceUri, resource, keepInSync, mirrorGraph, webId, dataset } = ctx.params;
-    const graphName = mirrorGraph ? this.settings.mirrorGraphName : undefined;
+    let { resourceUri, resource, webId, dataset } = ctx.params;
 
     if (!resource && !resourceUri) {
       throw new Error('You must provide the resourceUri or resource param');
-    }
-
-    if (keepInSync && !mirrorGraph) {
-      throw new Error('To be kept in sync, a remote resource must stored in the mirror graph');
     }
 
     if (!resource) {
@@ -61,19 +54,15 @@ const Schema = {
       dataset = account.username;
     }
 
-    // Delete the existing cached resource (if it exists)
+    // Replace the existing copy (if it exists)
     await ctx.call('triplestore.update', {
-      query: buildDeleteResourceQuery(resourceUri, graphName),
+      query: `DROP SILENT GRAPH <${resourceUri}> ; CREATE GRAPH <${resourceUri}>`,
       dataset
     });
 
-    if (keepInSync) {
-      resource['http://semapps.org/ns/core#singleMirroredResource'] = new URL(resourceUri).origin;
-    }
-
     await ctx.call('triplestore.insert', {
       resource,
-      graphName,
+      graphName: resourceUri,
       contentType: MIME_TYPES.JSON,
       dataset
     });
@@ -83,11 +72,7 @@ const Schema = {
     if (this.broker.cacher) await ctx.call('ldp.cache.invalidateResource', { resourceUri, dataset });
 
     if (!ctx.meta.skipEmitEvent) {
-      ctx.emit(
-        'ldp.remote.stored',
-        { resourceUri, resource, dataset, mirrorGraph, keepInSync, webId },
-        { meta: { webId: null, dataset } }
-      );
+      ctx.emit('ldp.remote.stored', { resourceUri, resource, dataset, webId }, { meta: { webId: null, dataset } });
     }
 
     return resource;

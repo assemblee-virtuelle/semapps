@@ -21,7 +21,6 @@ export interface CoreServiceSettings extends ServiceSettingSchema {
   ldp: object;
   signature: object;
   sparqlEndpoint: object;
-  void: object;
   webacl: object;
   webfinger: object;
 }

@@ -111,7 +111,7 @@ describe('Permissions checked by the authorizers', () => {
   });
 
   test('The SPARQL endpoint can only be queried by those who control the root container', async () => {
-    const query = 'ASK WHERE { ?s ?p ?o }';
+    const query = 'ASK WHERE { GRAPH ?g { ?s ?p ?o } }';
     await expect(
       broker.call('sparqlEndpoint.query', { query, accept: MIME_TYPES.JSON }, { meta: { webId: other } })
     ).rejects.toMatchObject({ code: 403 });

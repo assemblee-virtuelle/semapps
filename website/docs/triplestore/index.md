@@ -11,9 +11,8 @@ dataset, so this image runs a server which creates one Oxigraph store per datase
 
 Permissions are checked by the middleware. The WebACL triples are stored on a graph named `http://semapps.org/webacl`.
 
-If you have activated the [MirrorService](../middleware/sync/mirror), mirrored data are also stored on their own graph,
-named `http://semapps.org/mirror`. This allows to easily differentiate local data from cached data, and thus improve
-performances of SPARQL queries.
+Each LDP resource and container (including the stored copies of remote resources) is stored in its own named graph,
+whose name is the URI of the resource.
 
 ## Docker image
 
