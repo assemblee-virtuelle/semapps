@@ -14,7 +14,7 @@ const TypeIndexesSchema = {
     newResourcesPermissions: {},
     publicRead: (resourceUri: string, ctx: any) =>
       ctx.call('triplestore.query', {
-        query: `ASK { <${resourceUri}> a <http://www.w3.org/ns/solid/terms#ListedDocument> }`,
+        query: `ASK { GRAPH <${resourceUri}> { <${resourceUri}> a <http://www.w3.org/ns/solid/terms#ListedDocument> } }`,
         accept: MIME_TYPES.JSON,
         dataset: getDatasetFromUri(resourceUri),
         webId: 'system'

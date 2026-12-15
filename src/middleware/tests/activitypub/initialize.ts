@@ -55,7 +55,6 @@ const initialize = async (port: any, mainDataset: any, accountsDataset: any, que
         mainDataset
       },
       containers,
-      void: false,
       mirror: false,
       activitypub: {
         queueServiceUrl

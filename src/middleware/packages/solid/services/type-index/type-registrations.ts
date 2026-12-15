@@ -16,7 +16,7 @@ const TypeRegistrationsSchema = {
       ctx.call('triplestore.query', {
         query: `
           PREFIX solid: <http://www.w3.org/ns/solid/terms#>
-          ASK { ?index solid:hasTypeRegistration <${resourceUri}> ; a solid:ListedDocument }
+          ASK { GRAPH ?index { ?index solid:hasTypeRegistration <${resourceUri}> ; a solid:ListedDocument } }
         `,
         accept: MIME_TYPES.JSON,
         dataset: getDatasetFromUri(resourceUri),
@@ -318,8 +318,10 @@ const TypeRegistrationsSchema = {
         // Detach the type registration from the index
         await ctx.call('triplestore.update', {
           query: `
-            DELETE WHERE { 
-              ?typeIndex <http://www.w3.org/ns/solid/terms#hasTypeRegistration> <${resourceUri}> . 
+            DELETE WHERE {
+              GRAPH ?typeIndex {
+                ?typeIndex <http://www.w3.org/ns/solid/terms#hasTypeRegistration> <${resourceUri}> .
+              }
             }
           `,
           dataset

@@ -26,9 +26,9 @@ const MigrationSchema = {
 
         await ctx.call('triplestore.update', {
           query: `
-            DELETE { ?s <${oldPredicate}> ?o . }
-            INSERT { ?s <${newPredicate}> ?o . }
-            WHERE { ?s <${oldPredicate}> ?o . }
+            DELETE { GRAPH ?g { ?s <${oldPredicate}> ?o . } }
+            INSERT { GRAPH ?g { ?s <${newPredicate}> ?o . } }
+            WHERE { GRAPH ?g { ?s <${oldPredicate}> ?o . } }
           `,
           dataset
         });
@@ -61,28 +61,23 @@ const MigrationSchema = {
 
         await ctx.call('triplestore.update', {
           query: `
-            DELETE { <${oldResourceUri}> ?p ?o  }
-            INSERT { <${newResourceUri}> ?p ?o }
-            WHERE { <${oldResourceUri}> ?p ?o }
+            CREATE GRAPH <${newResourceUri}> ;
+            INSERT { GRAPH <${newResourceUri}> { ?s2 ?p ?o } }
+            WHERE {
+              GRAPH <${oldResourceUri}> { ?s ?p ?o }
+              BIND(IF(?s = <${oldResourceUri}>, <${newResourceUri}>, ?s) AS ?s2)
+            } ;
+            DROP GRAPH <${oldResourceUri}>
           `,
           dataset
         });
 
+        // Update references in all graphs, including the WebACL graph
         await ctx.call('triplestore.update', {
           query: `
-            DELETE { ?s ?p <${oldResourceUri}> }
-            INSERT { ?s ?p <${newResourceUri}> }
-            WHERE { ?s ?p <${oldResourceUri}> }
-          `,
-          dataset
-        });
-
-        await ctx.call('triplestore.update', {
-          query: `
-            WITH <http://semapps.org/webacl>
-            DELETE { ?s ?p <${oldResourceUri}> }
-            INSERT { ?s ?p <${newResourceUri}> }
-            WHERE { ?s ?p <${oldResourceUri}> }
+            DELETE { GRAPH ?g { ?s ?p <${oldResourceUri}> } }
+            INSERT { GRAPH ?g { ?s ?p <${newResourceUri}> } }
+            WHERE { GRAPH ?g { ?s ?p <${oldResourceUri}> } }
           `,
           dataset
         });
@@ -93,9 +88,9 @@ const MigrationSchema = {
         await ctx.call('triplestore.update', {
           query: `
             PREFIX ldp: <http://www.w3.org/ns/ldp#>
-            DELETE { <${oldContainerUri}> ldp:contains <${newResourceUri}> }
-            INSERT { <${newContainerUri}> ldp:contains <${newResourceUri}> }
-            WHERE { <${oldContainerUri}> ldp:contains <${newResourceUri}> }
+            DELETE { GRAPH <${oldContainerUri}> { <${oldContainerUri}> ldp:contains <${newResourceUri}> } }
+            INSERT { GRAPH <${newContainerUri}> { <${newContainerUri}> ldp:contains <${newResourceUri}> } }
+            WHERE { GRAPH <${oldContainerUri}> { <${oldContainerUri}> ldp:contains <${newResourceUri}> } }
           `,
           dataset
         });

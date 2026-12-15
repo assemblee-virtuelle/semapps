@@ -140,7 +140,8 @@ const KeysMigrationSchema = {
     async deleteKeysFromWebId(ctx, webId) {
       await ctx.call('triplestore.update', {
         query: `
-          PREFIX sec: <https://w3id.org/security#>   
+          PREFIX sec: <https://w3id.org/security#>
+          WITH <${webId}>
           DELETE {
             <${webId}> sec:publicKey  ?o .
             ?o  ?p1  ?o1 .

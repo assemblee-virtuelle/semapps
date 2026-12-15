@@ -86,7 +86,6 @@ const initialize = async (activateCache = CONFIG.ACTIVATE_CACHE) => {
       ontologies: [pair, petr],
       activitypub: false,
       mirror: false,
-      void: false,
       webfinger: false,
       webid: {
         path: '/users'
