@@ -192,6 +192,12 @@ async function aclGroupExists(groupUri: any, ctx: any, graphName: any) {
   });
 }
 
+// The id of a group may have several segments, given as an array by moleculer-web
+function getGroupSlugFromApiParams(params: any, podProvider: boolean) {
+  const id = arrayOf(params.id).join('/');
+  return podProvider ? `${params.username}/${id}` : id;
+}
+
 function getAclUriFromResourceUri(baseUrl: any, resourceUri: any) {
   return resourceUri.startsWith(baseUrl)
     ? urlJoin(baseUrl, resourceUri.replace(baseUrl, baseUrl.endsWith('/') ? '_acl/' : '_acl'))
@@ -320,6 +326,7 @@ export {
   filterAgentAcl,
   getUserAgentSearchParam,
   getAclUriFromResourceUri,
+  getGroupSlugFromApiParams,
   convertBodyToTriples,
   agentPredicates,
   filterTriplesForResource,

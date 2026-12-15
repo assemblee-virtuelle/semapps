@@ -1,6 +1,7 @@
 import { sanitizeSparqlQuery } from '@semapps/triplestore';
 import urlJoin from 'url-join';
 import type { ActionSchema } from 'moleculer';
+import { getGroupSlugFromApiParams } from '../../../utils.ts';
 
 import moleculer from 'moleculer';
 const { Errors } = moleculer;
@@ -12,7 +13,7 @@ export const api = async function api(this: any, ctx: any) {
   if (this.settings.podProvider) ctx.meta.dataset = ctx.params.username;
 
   await ctx.call('webacl.group.addMember', {
-    groupSlug: this.settings.podProvider ? `${ctx.params.username}/${ctx.params.id}` : ctx.params.id,
+    groupSlug: getGroupSlugFromApiParams(ctx.params, this.settings.podProvider),
     memberUri: ctx.params.memberUri
   });
 
