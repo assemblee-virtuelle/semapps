@@ -649,7 +649,13 @@ const $dcde11998342d30d$var$buildSparqlQuery = ({ containersUris: containersUris
                     '?containerUri': (0, $fj9kP$rdfjsdatamodel).namedNode(containerUri)
                 }))
         },
-        (0, $fj9kP$rdfjsdatamodel).quad((0, $fj9kP$rdfjsdatamodel).variable('containerUri'), (0, $fj9kP$rdfjsdatamodel).namedNode('http://www.w3.org/ns/ldp#contains'), (0, $fj9kP$rdfjsdatamodel).variable('s1')),
+        {
+            type: 'graph',
+            name: (0, $fj9kP$rdfjsdatamodel).variable('containerUri'),
+            patterns: [
+                (0, $fj9kP$rdfjsdatamodel).quad((0, $fj9kP$rdfjsdatamodel).variable('containerUri'), (0, $fj9kP$rdfjsdatamodel).namedNode('http://www.w3.org/ns/ldp#contains'), (0, $fj9kP$rdfjsdatamodel).variable('s1'))
+            ]
+        },
         {
             type: 'filter',
             expression: {
@@ -721,8 +727,7 @@ const $dcde11998342d30d$var$buildSparqlQuery = ({ containersUris: containersUris
                                             }
                                         ]
                                     },
-                                    // @ts-expect-error TS(2554): Expected 1-2 arguments, but got 3.
-                                    (0, $fj9kP$rdfjsdatamodel).literal(filter.q.toLowerCase(), '', (0, $fj9kP$rdfjsdatamodel).namedNode('http://www.w3.org/2001/XMLSchema#string'))
+                                    (0, $fj9kP$rdfjsdatamodel).literal(filter.q.toLowerCase())
                                 ]
                             }
                         }
@@ -747,8 +752,13 @@ const $dcde11998342d30d$var$buildSparqlQuery = ({ containersUris: containersUris
         // @ts-expect-error TS(2769): No overload matches this call.
         sparqlJsParams.template = sparqlJsParams.template.concat(blankNodesQuery.construct);
     } else resourceWhere.push(baseQuery.where);
+    // Each resource is stored in a named graph with its URI, blank nodes included
     // @ts-expect-error TS(2345): Argument of type '(uad | { type: string; values: ... Remove this comment to see the full error message
-    sparqlJsParams.where.push(containerWhere, resourceWhere);
+    sparqlJsParams.where.push(containerWhere, {
+        type: 'graph',
+        name: (0, $fj9kP$rdfjsdatamodel).variable('s1'),
+        patterns: resourceWhere
+    });
     return $dcde11998342d30d$var$generator.stringify(sparqlJsParams);
 };
 var $dcde11998342d30d$export$2e2bcd8739ae039 = $dcde11998342d30d$var$buildSparqlQuery;
