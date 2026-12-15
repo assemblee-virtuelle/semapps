@@ -91,7 +91,6 @@ module.exports = {
       },
       items: ['middleware/triplestore/dataset']
     },
-    'middleware/void',
     {
       type: 'category',
       label: 'WebACL',
@@ -147,12 +146,7 @@ module.exports = {
         type: 'doc',
         id: 'middleware/sync/index'
       },
-      items: [
-        'middleware/sync/objects-watcher',
-        'middleware/sync/aggregator',
-        'middleware/sync/mirror',
-        'middleware/sync/synchronizer'
-      ]
+      items: ['middleware/sync/objects-watcher', 'middleware/sync/synchronizer']
     },
     'middleware/webhooks'
   ],

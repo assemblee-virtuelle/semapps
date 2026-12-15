@@ -7,7 +7,6 @@ const SynchronizerService = {
   mixins: [ActivitiesHandlerMixin],
   settings: {
     podProvider: false,
-    mirrorGraph: true,
     synchronizeContainers: true,
     attachToLocalContainers: false
   },
@@ -62,8 +61,7 @@ const SynchronizerService = {
     // when the resource is added to a collection such as `as:replies`, otherwise only the collection
     // owner will be able to list the replies, even if the replies are public.
     async replicatePublicVisibility(ctx, activity, resourceUri, recipientUri) {
-      // WebACL is not enforced on the mirror graph, so there is nothing to replicate there
-      if (!this.settings.mirrorGraph && (await ctx.call('activitypub.activity.isPublic', { activity }))) {
+      if (await ctx.call('activitypub.activity.isPublic', { activity })) {
         await ctx.call(
           'webacl.resource.addRights',
           { resourceUri, additionalRights: { anon: { read: true } }, webId: 'system' },
@@ -96,14 +94,10 @@ const SynchronizerService = {
                 typeof resource === 'string'
                   ? {
                       resourceUri: resource,
-                      // @ts-expect-error TS(2339): Property 'settings' does not exist on type '{ matc... Remove this comment to see the full error message
-                      mirrorGraph: this.settings.mirrorGraph,
                       webId: recipientUri
                     }
                   : {
                       resource: { '@context': activity['@context'], ...resource },
-                      // @ts-expect-error TS(2339): Property 'settings' does not exist on type '{ matc... Remove this comment to see the full error message
-                      mirrorGraph: this.settings.mirrorGraph,
                       webId: recipientUri
                     }
               );
@@ -174,14 +168,10 @@ const SynchronizerService = {
               typeof resource === 'string'
                 ? {
                     resourceUri: resource,
-                    // @ts-expect-error TS(2339): Property 'settings' does not exist on type '{ matc... Remove this comment to see the full error message
-                    mirrorGraph: this.settings.mirrorGraph,
                     webId: recipientUri
                   }
                 : {
                     resource: { '@context': activity['@context'], ...resource },
-                    // @ts-expect-error TS(2339): Property 'settings' does not exist on type '{ matc... Remove this comment to see the full error message
-                    mirrorGraph: this.settings.mirrorGraph,
                     webId: recipientUri
                   }
             );

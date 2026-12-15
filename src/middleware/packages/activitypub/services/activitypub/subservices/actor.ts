@@ -102,7 +102,8 @@ const ActorService = {
                 updateType: 'insertdelete',
                 insert: [
                   {
-                    type: 'bgp',
+                    type: 'graph',
+                    name: rdf.namedNode(actorUri),
                     triples: [
                       rdf.quad(
                         rdf.namedNode(actorUri),
@@ -119,13 +120,19 @@ const ActorService = {
                     type: 'optional',
                     patterns: [
                       {
-                        type: 'bgp',
-                        triples: [
-                          rdf.quad(
-                            rdf.namedNode(actorUri),
-                            rdf.namedNode('https://www.w3.org/ns/activitystreams#endpoints'),
-                            rdf.variable('b0')
-                          )
+                        type: 'graph',
+                        name: rdf.namedNode(actorUri),
+                        patterns: [
+                          {
+                            type: 'bgp',
+                            triples: [
+                              rdf.quad(
+                                rdf.namedNode(actorUri),
+                                rdf.namedNode('https://www.w3.org/ns/activitystreams#endpoints'),
+                                rdf.variable('b0')
+                              )
+                            ]
+                          }
                         ]
                       }
                     ]

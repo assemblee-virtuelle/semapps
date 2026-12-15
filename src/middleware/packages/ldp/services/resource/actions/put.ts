@@ -67,55 +67,31 @@ const Schema = {
       };
     }
 
-    let oldTriples = await this.bodyToTriples(oldData, MIME_TYPES.JSON);
+    const oldTriples = await this.bodyToTriples(oldData, MIME_TYPES.JSON);
     let newTriples = await this.bodyToTriples(body || resource, contentType);
 
-    // Filter out triples whose subject is not the resource itself
-    // We don't want to update or delete resources with IDs
-    oldTriples = this.filterOtherNamedNodes(oldTriples, resourceUri);
-    newTriples = this.filterOtherNamedNodes(newTriples, resourceUri);
+    // Only the server can set the creator
     if (webId !== 'system') {
-      oldTriples = this.filterCreator(oldTriples, resourceUri);
-      newTriples = this.filterCreator(newTriples, resourceUri);
+      newTriples = [
+        ...this.filterCreator(newTriples, resourceUri),
+        ...oldTriples.filter(
+          (triple: any) =>
+            triple.subject.value === resourceUri && triple.predicate.value === 'http://purl.org/dc/terms/creator'
+        )
+      ];
     }
 
-    // blank nodes are convert to variable for sparql query (?variable)
-    oldTriples = this.convertBlankNodesToVars(oldTriples);
-    newTriples = this.convertBlankNodesToVars(newTriples);
+    newTriples = this.removeDuplicatedBlankNodes(newTriples);
 
-    // same values blackNodes removing because those duplicated values blank nodes cause indiscriminate blank resultings in bug wahen trying to delete both
-    newTriples = this.removeDuplicatedVariables(newTriples);
-
-    // Triples to add are reversed, so that blank nodes are linked to resource before being assigned data properties
-    // Triples to remove are not reversed, because we want to remove the data properties before unlinking it from the resource
-    // This is needed, otherwise we have permissions violations with the WebACL (orphan blank nodes cannot be edited, except as "system")
-    const triplesToAdd = this.getTriplesDifference(newTriples, oldTriples).reverse();
-
-    const triplesToRemove = this.getTriplesDifference(oldTriples, newTriples);
-
-    if (triplesToAdd.length === 0 && triplesToRemove.length === 0) {
+    if (this.isSameGraph(oldTriples, newTriples)) {
       // If the exact same data have been posted, skip
       newData = oldData;
     } else {
-      // Keep track of blank nodes to use in WHERE clause
-      const newBlankNodes = this.getTriplesDifference(newTriples, oldTriples).filter(
-        (triple: any) => triple.object.termType === 'Variable'
-      );
-      const existingBlankNodes = oldTriples.filter(
-        (triple: any) => triple.object.termType === 'Variable' || triple.subject.termType === 'Variable'
-      );
-
-      // Generate the query
-      let query = '';
-      if (triplesToRemove.length > 0) query += `DELETE { ${this.triplesToString(triplesToRemove)} } `;
-      if (triplesToAdd.length > 0) query += `INSERT { ${this.triplesToString(triplesToAdd)} } `;
-      query += 'WHERE { ';
-      if (existingBlankNodes.length > 0) query += this.triplesToString(existingBlankNodes);
-      if (newBlankNodes.length > 0) query += this.bindNewBlankNodes(newBlankNodes);
-      query += ` }`;
-
       await ctx.call('triplestore.update', {
-        query
+        query: `
+          CLEAR GRAPH <${resourceUri}> ;
+          INSERT DATA { GRAPH <${resourceUri}> { ${this.triplesToString(newTriples)} } }
+        `
       });
 
       // Get the new data, with the same formatting as the old data

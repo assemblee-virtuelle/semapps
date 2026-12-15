@@ -1,7 +1,6 @@
 import fs from 'fs';
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ActionSchema } from 'moleculer';
-import { buildDeleteResourceQuery } from '../../../utils.ts';
 
 const Schema = {
   visibility: 'public',
@@ -33,9 +32,7 @@ const Schema = {
       }
     );
 
-    await ctx.call('triplestore.update', {
-      query: buildDeleteResourceQuery(resourceUri)
-    });
+    await ctx.call('triplestore.named-graph.delete', { uri: resourceUri });
 
     // We must detach the resource from the containers after deletion, otherwise the permissions may fail
     const containersUris = await ctx.call('ldp.resource.getContainers', { resourceUri });

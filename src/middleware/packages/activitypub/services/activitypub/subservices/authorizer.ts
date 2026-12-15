@@ -58,13 +58,14 @@ const AuthorizerSchema = {
       async handler(ctx) {
         const { objectUri } = ctx.params;
         // Starting with the object is much faster than with the types of activities
-        // Embedded objects are stored as a snapshot linked to the object with as:current
         const isPublic = await ctx.call('triplestore.query', {
           query: `
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
             ASK {
-              ?activity as:object/as:current? <${objectUri}> ; a ?type ; as:to as:Public .
-              FILTER(?type IN (as:Create, as:Update))
+              GRAPH ?activity {
+                ?activity as:object <${objectUri}> ; a ?type ; as:to as:Public .
+                FILTER(?type IN (as:Create, as:Update))
+              }
             }
           `,
           accept: MIME_TYPES.JSON,
@@ -84,9 +85,11 @@ const AuthorizerSchema = {
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
             SELECT ?actor ?recipient
             WHERE {
-              { <${activityUri}> as:actor ?actor }
-              UNION
-              { <${activityUri}> as:to|as:cc|as:bto|as:bcc ?recipient }
+              GRAPH <${activityUri}> {
+                { <${activityUri}> as:actor ?actor }
+                UNION
+                { <${activityUri}> as:to|as:cc|as:bto|as:bcc ?recipient }
+              }
             }
           `,
           accept: MIME_TYPES.JSON,

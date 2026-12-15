@@ -1,5 +1,4 @@
 import type { ActionSchema } from 'moleculer';
-import { buildDeleteResourceQuery } from '../../../utils.ts';
 
 const Schema = {
   visibility: 'public',
@@ -26,14 +25,12 @@ const Schema = {
       ctx.meta.dataset = account.username;
     }
 
-    const graphName = await this.actions.getGraph({ resourceUri }, { parentCtx: ctx });
-    if (graphName === false) throw new Error(`No graph found with resource ${resourceUri} (webId: ${webId})`);
+    if (!(await ctx.call('triplestore.named-graph.exist', { uri: resourceUri })))
+      throw new Error(`No stored resource ${resourceUri} (webId: ${webId})`);
 
     const oldData = await this.actions.getStored({ resourceUri, webId }, { parentCtx: ctx });
 
-    await ctx.call('triplestore.update', {
-      query: buildDeleteResourceQuery(resourceUri, graphName)
-    });
+    await ctx.call('triplestore.named-graph.delete', { uri: resourceUri });
 
     // Detach from all containers with the mirrored resource
     const containers = await ctx.call('ldp.resource.getContainers', { resourceUri });

@@ -25,7 +25,7 @@ const Schema = {
         PREFIX ldp: <http://www.w3.org/ns/ldp#>
         SELECT ?containerUri
         WHERE {
-          ?containerUri ldp:contains <${resourceUri}> .
+          GRAPH ?containerUri { ?containerUri ldp:contains <${resourceUri}> . }
         }
       `,
       accept: MIME_TYPES.JSON,

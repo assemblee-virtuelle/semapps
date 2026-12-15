@@ -23,16 +23,7 @@ const Schema = {
     if (!containerExists) throw new Error(`Cannot detach from a non-existing container: ${containerUri}`);
 
     await ctx.call('triplestore.update', {
-      query: `
-        DELETE
-        WHERE
-        { 
-          ${isRemoteContainer ? `GRAPH <${this.settings.mirrorGraphName}> {` : ''}
-          <${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> 
-          ${isRemoteContainer ? '}' : ''}
-        }
-      `,
-      webId: 'system'
+      query: `DELETE DATA { GRAPH <${containerUri}> { <${containerUri}> <http://www.w3.org/ns/ldp#contains> <${resourceUri}> } }`
     });
 
     if (this.broker.cacher) await ctx.call('ldp.cache.invalidateContainer', { containerUri });

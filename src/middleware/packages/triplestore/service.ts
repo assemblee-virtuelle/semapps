@@ -13,6 +13,7 @@ import query from './actions/query.ts';
 import update from './actions/update.ts';
 import tripleExist from './actions/tripleExist.ts';
 import DatasetService from './subservices/dataset.ts';
+import NamedGraphService from './subservices/named-graph.ts';
 
 const SparqlGenerator = sparqljsModule.Generator;
 const { Errors } = moleculer;
@@ -27,11 +28,12 @@ const TripleStoreService = {
     password: null,
     mainDataset: null,
     // Sub-services customization
-    dataset: {}
+    dataset: {},
+    namedGraph: {}
   },
   dependencies: ['jsonld.parser'],
   async created() {
-    const { url, user, password, dataset } = this.settings;
+    const { url, user, password, dataset, namedGraph } = this.settings;
     this.subservices = {};
 
     if (dataset !== false) {
@@ -44,6 +46,14 @@ const TripleStoreService = {
           password,
           ...dataset
         }
+      });
+    }
+
+    if (namedGraph !== false) {
+      // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "triplestore.n... Remove this comment to see the full error message
+      this.subservices.namedGraph = this.broker.createService({
+        mixins: [NamedGraphService],
+        settings: namedGraph
       });
     }
   },

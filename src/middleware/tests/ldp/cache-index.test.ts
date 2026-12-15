@@ -65,9 +65,9 @@ describe.each([
     await broker.call('triplestore.update', {
       query: `
         PREFIX pair: <http://virtual-assembly.org/ontologies/pair#>
-        DELETE { ?s pair:label ?label }
-        INSERT { ?s pair:label "Changed" }
-        WHERE { ?s pair:label ?label . FILTER(?s IN (<${resourceUri}>, <${otherUri}>)) }
+        DELETE { GRAPH ?s { ?s pair:label ?label } }
+        INSERT { GRAPH ?s { ?s pair:label "Changed" } }
+        WHERE { GRAPH ?s { ?s pair:label ?label } FILTER(?s IN (<${resourceUri}>, <${otherUri}>)) }
       `
     });
 

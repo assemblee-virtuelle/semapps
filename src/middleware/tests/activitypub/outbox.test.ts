@@ -81,9 +81,6 @@ describe('Permissions are correctly set on outbox', () => {
         }
       });
       objectPrivateFirst = outbox.orderedItems[0].object;
-      // As long as we are using a triple-store, we don't have the id field and need the current field.
-      // For convenience, the id fielthat should be prid is added manually.
-      objectPrivateFirst.id = objectPrivateFirst.id || objectPrivateFirst.current;
     });
 
     // Get outbox as anonymous

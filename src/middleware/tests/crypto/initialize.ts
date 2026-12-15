@@ -51,8 +51,6 @@ const initialize = async (port: any, withOldKeyStore = false) => {
       },
       activitypub: false,
       webfinger: false,
-      containers: ['/users'],
-      void: false,
       mirror: false,
       api: {
         port

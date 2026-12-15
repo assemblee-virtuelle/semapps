@@ -12,7 +12,7 @@ const Schema = {
         PREFIX ldp: <http://www.w3.org/ns/ldp#>
         SELECT ?containerUri
         WHERE {
-          ?containerUri a ldp:Container .
+          GRAPH ?containerUri { ?containerUri a ldp:Container . }
         }
       `,
       accept: MIME_TYPES.JSON,

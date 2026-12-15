@@ -4,6 +4,8 @@ import streamifyString from 'streamify-string';
 import type { ServiceSchema } from 'moleculer';
 import { arrayOf, isURI } from '../../utils/utils.ts';
 
+const getId = (node: any) => node?.id || node?.['@id'];
+
 const JsonldParserSchema = {
   name: 'jsonld.parser' as const,
   dependencies: ['jsonld.document-loader'],
@@ -44,6 +46,43 @@ const JsonldParserSchema = {
       handler(ctx) {
         const { input, frame, options } = ctx.params;
         return this.jsonld.frame(input, frame, options);
+      }
+    },
+
+    // Frame a flat JSON-LD document (as returned by the triplestore), embedding all nodes in a single node if possible
+    // Otherwise (nodes which cannot be reached from a single node), return a @graph without embedding
+    frameAndEmbed: {
+      async handler(ctx) {
+        const { input, rootNode } = ctx.params;
+        const jsonContext = ctx.params.jsonContext || (await ctx.call('jsonld.context.get'));
+
+        const nodes = arrayOf(input['@graph'] || input).filter((node: any) => getId(node));
+        const referencedIds = new Set();
+        for (const node of nodes) {
+          for (const [key, values] of Object.entries(node)) {
+            if (!key.startsWith('@')) {
+              for (const value of arrayOf(values)) {
+                if (getId(value)) referencedIds.add(getId(value));
+              }
+            }
+          }
+        }
+        const topNodesIds = nodes.map(getId).filter((id: any) => !referencedIds.has(id));
+
+        let frame;
+        if (topNodesIds.length === 1) {
+          frame = { '@context': jsonContext, '@id': topNodesIds[0] };
+        } else if (topNodesIds.length === 0 && nodes.some((node: any) => getId(node) === rootNode)) {
+          // Nodes referencing each other
+          frame = { '@context': jsonContext, '@id': rootNode };
+        } else {
+          return await this.actions.frame(
+            { input, frame: { '@context': jsonContext }, options: { embed: '@never', omitGraph: false } },
+            { parentCtx: ctx }
+          );
+        }
+
+        return await this.actions.frame({ input, frame, options: { embed: '@once' } }, { parentCtx: ctx });
       }
     },
 

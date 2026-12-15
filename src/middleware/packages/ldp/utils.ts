@@ -15,48 +15,6 @@ const isMirror = (resourceUri: any, baseUrl: any) => {
   return !urlJoin(resourceUri, '/').startsWith(baseUrl);
 };
 
-const buildBlankNodesQuery = (depth: any) => {
-  const BASE_QUERY = '?s1 ?p1 ?o1 .';
-  let construct = BASE_QUERY;
-  let where = '';
-  if (depth > 0) {
-    let whereQueries = [];
-    whereQueries.push([BASE_QUERY]);
-    for (let i = 1; i <= depth; i++) {
-      construct += `\r\n?o${i} ?p${i + 1} ?o${i + 1} .`;
-      whereQueries.push([
-        ...whereQueries[whereQueries.length - 1],
-        `FILTER((isBLANK(?o${i}))) .`,
-        `?o${i} ?p${i + 1} ?o${i + 1} .`
-      ]);
-    }
-    where = `{\r\n${whereQueries.map(q1 => q1.join('\r\n')).join('\r\n} UNION {\r\n')}\r\n}`;
-  } else if (depth === 0) {
-    where = BASE_QUERY;
-  } else {
-    throw new Error('The depth of buildBlankNodesQuery should be 0 or more');
-  }
-  return { construct, where };
-};
-
-/**
- * SPARQL update deleting a resource with its blank nodes (on the same depth as ldp.resource.get), so that it
- * leaves no orphan blank nodes. This avoids triplestore.deleteOrphanBlankNodes, which scans the whole dataset.
- */
-const buildDeleteResourceQuery = (resourceUri: string, graphName?: string, depth = 4) => {
-  const { construct, where } = buildBlankNodesQuery(depth);
-  const inGraph = (pattern: string) => (graphName ? `GRAPH <${graphName}> { ${pattern} }` : pattern);
-  return `
-    DELETE {
-      ${inGraph(construct)}
-    }
-    WHERE {
-      BIND(<${resourceUri}> AS ?s1) .
-      ${inGraph(where)}
-    }
-  `;
-};
-
 const isURL = (value: any) => (typeof value === 'string' || value instanceof String) && value.startsWith('http');
 
 /** If the value starts with `http` or `urn:` */
@@ -69,14 +27,14 @@ const buildFiltersQuery = (filters: any) => {
     Object.keys(filters).forEach((predicate, i) => {
       if (filters[predicate]) {
         where += `
-          FILTER EXISTS { 
+          FILTER EXISTS { GRAPH ?s1 {
             ?s1 ${isURI(predicate) ? `<${predicate}>` : predicate} ${
               isURI(filters[predicate]) ? `<${filters[predicate]}>` : `"${filters[predicate]}"`
-            } } .
+            } } } .
         `;
       } else {
         where += `
-          FILTER NOT EXISTS { ?s1 ${isURI(predicate) ? `<${predicate}>` : predicate} ?unwanted${i} } .
+          FILTER NOT EXISTS { GRAPH ?s1 { ?s1 ${isURI(predicate) ? `<${predicate}>` : predicate} ?unwanted${i} } } .
         `;
       }
     });
@@ -118,7 +76,7 @@ const buildSearchQuery = (keywords?: string, predicates?: string[]) => {
   return `
     FILTER EXISTS {
       ${predicates?.length ? `VALUES ?searchPredicate { ${predicates.map(p => `<${p}>`).join(' ')} }` : ''}
-      ?s1 ?searchPredicate ?searchValue .
+      GRAPH ?s1 { ?s1 ?searchPredicate ?searchValue . }
       FILTER(isLiteral(?searchValue) && REGEX(STR(?searchValue), "${escapeSparqlString(pattern)}", "i"))
     }
   `;
@@ -137,9 +95,11 @@ const buildNearQuery = (near?: { latitude: number; longitude: number; radius: nu
   // Use parenthesis so that negative numbers can be used in the expressions
   const [latitude, longitude, radius] = [near.latitude, near.longitude, near.radius].map(n => `(${n})`);
   const geoPattern = `
-    ?s1 <http://www.w3.org/2006/vcard/ns#hasGeo> ?nearGeo .
-    ?nearGeo <http://www.w3.org/2006/vcard/ns#latitude> ?nearLatitude ;
-      <http://www.w3.org/2006/vcard/ns#longitude> ?nearLongitude .
+    GRAPH ?s1 {
+      ?s1 <http://www.w3.org/2006/vcard/ns#hasGeo> ?nearGeo .
+      ?nearGeo <http://www.w3.org/2006/vcard/ns#latitude> ?nearLatitude ;
+        <http://www.w3.org/2006/vcard/ns#longitude> ?nearLongitude .
+    }
   `;
   const math = (fn: string) => `<http://www.w3.org/2005/xpath-functions/math#${fn}>`;
   const rad = `${math('pi')}() / 180`;
@@ -299,8 +259,6 @@ const mapWithConcurrency = async <T, R>(items: T[], concurrency: number, fn: (it
 };
 
 export {
-  buildBlankNodesQuery,
-  buildDeleteResourceQuery,
   buildFiltersQuery,
   buildSearchQuery,
   buildNearQuery,

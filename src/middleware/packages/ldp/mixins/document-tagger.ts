@@ -43,6 +43,7 @@ const Schema = {
         if (triples.length > 0) {
           await ctx.call('triplestore.insert', {
             resource: triples.join('\n'),
+            graphName: resourceUri,
             dataset: this.settings.podProvider ? dataset || getDatasetFromUri(resourceUri) : undefined
           });
         }
@@ -55,6 +56,7 @@ const Schema = {
         const now = new Date();
         await ctx.call('triplestore.update', {
           query: `
+            WITH <${resourceUri}>
             DELETE { <${resourceUri}> <${this.settings.documentPredicates.updated}> ?updated }
             INSERT { <${resourceUri}> <${
               this.settings.documentPredicates.updated

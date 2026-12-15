@@ -2,7 +2,7 @@ import fs from 'fs';
 import bytes from 'bytes';
 import rdfparseModule from 'rdf-parse';
 import streamifyString from 'streamify-string';
-import rdf from '@rdfjs/data-model';
+import { isomorphic } from 'rdf-isomorphic';
 import { MIME_TYPES } from '@semapps/mime-types';
 import moleculer from 'moleculer';
 const { Errors } = moleculer;
@@ -14,6 +14,8 @@ const rdfParser = rdfparseModule.default ?? rdfparseModule;
 const { MoleculerError } = Errors;
 
 const DC_CREATOR = 'http://purl.org/dc/terms/creator';
+
+const escapeLiteral = (value: string) => value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
 // TODO put each method in a different file (problems with "this" not working)
 export default {
@@ -62,27 +64,59 @@ export default {
       (triple: any) => !(triple.subject.value === resourceUri && triple.predicate.value === DC_CREATOR)
     );
   },
-  // Filter out triples whose subject is not the resource itself
-  // We don't want to update or delete resources with IDs
-  filterOtherNamedNodes(triples: any, resourceUri: any) {
+  // Blank nodes with the same content, attached to the same node with the same predicate, are kept only once
+  removeDuplicatedBlankNodes(triples: any) {
+    const triplesBySubject = new Map();
+    for (const triple of triples) {
+      if (triple.subject.termType === 'BlankNode') {
+        if (!triplesBySubject.has(triple.subject.value)) triplesBySubject.set(triple.subject.value, []);
+        triplesBySubject.get(triple.subject.value).push(triple);
+      }
+    }
+
+    const signature = (blankNode: string, depth = 0): string =>
+      depth > 10
+        ? ''
+        : (triplesBySubject.get(blankNode) || [])
+            .map(
+              ({ predicate, object }: any) =>
+                `${predicate.value} ${
+                  object.termType === 'BlankNode'
+                    ? `[${signature(object.value, depth + 1)}]`
+                    : `${object.termType}:${object.value}@${object.language}^${object.datatype?.value}`
+                }`
+            )
+            .sort()
+            .join(';');
+
+    const removedBlankNodes = new Set();
+    const keptLinks = new Set();
+    for (const { subject, predicate, object } of triples) {
+      if (object.termType === 'BlankNode' && !removedBlankNodes.has(subject.value)) {
+        const link = `${subject.value} ${predicate.value} ${signature(object.value)}`;
+        if (keptLinks.has(link)) {
+          const toRemove = [object.value];
+          while (toRemove.length > 0) {
+            const blankNode = toRemove.pop();
+            removedBlankNodes.add(blankNode);
+            for (const triple of triplesBySubject.get(blankNode) || []) {
+              if (triple.object.termType === 'BlankNode') toRemove.push(triple.object.value);
+            }
+          }
+        } else {
+          keptLinks.add(link);
+        }
+      }
+    }
+
     return triples.filter(
-      (triple: any) => !(triple.subject.termType === 'NamedNode' && triple.subject.value !== resourceUri)
+      (triple: any) =>
+        !removedBlankNodes.has(triple.subject.value) &&
+        !(triple.object.termType === 'BlankNode' && removedBlankNodes.has(triple.object.value))
     );
   },
-  convertBlankNodesToVars(triples: any) {
-    return triples.map((triple: any) => {
-      if (triple.subject.termType === 'BlankNode') {
-        triple.subject = rdf.variable(triple.subject.value);
-      }
-      if (triple.object.termType === 'BlankNode') {
-        triple.object = rdf.variable(triple.object.value);
-      }
-      return triple;
-    });
-  },
-  // Exclude from triples1 the triples which also exist in triples2
-  getTriplesDifference(triples1: any, triples2: any) {
-    return triples1.filter((t1: any) => !triples2.some((t2: any) => t1.equals(t2)));
+  isSameGraph(triples1: any, triples2: any) {
+    return triples1.length === triples2.length && isomorphic(triples1, triples2);
   },
   nodeToString(node: any) {
     switch (node.termType) {
@@ -90,13 +124,15 @@ export default {
         return `?${node.value}`;
       case 'NamedNode':
         return `<${node.value}>`;
+      case 'BlankNode':
+        return `_:${node.value}`;
       case 'Literal':
         if (node.datatype.value === 'http://www.w3.org/2001/XMLSchema#string') {
           // Use triple quotes SPARQL notation to allow new lines and double quotes
           // See https://www.w3.org/TR/sparql11-query/#QSynLiterals
-          return `'''${node.value?.replace(/'/g, "\\'")}'''`;
+          return `'''${escapeLiteral(node.value)}'''`;
         } else if (node.datatype.value === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString') {
-          return `'''${node.value}'''@${node.language}`;
+          return `'''${escapeLiteral(node.value)}'''@${node.language}`;
         } else {
           return `"${node.value}"^^<${node.datatype.value}>`;
         }
@@ -105,57 +141,6 @@ export default {
         throw new Error(`Unknown node type: ${node.termType}`);
     }
   },
-  buildJsonVariable(identifier: any, triples: any) {
-    const blankVariables = triples.filter((t: any) => t.subject.value.localeCompare(identifier) === 0);
-    const json = {};
-    let allIdentifiers = [identifier];
-    for (const blankVariable of blankVariables) {
-      if (blankVariable.object.termType === 'Variable') {
-        const jsonVariable = this.buildJsonVariable(blankVariable.object.value, triples);
-        // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
-        json[blankVariable.predicate.value] = jsonVariable.json;
-        allIdentifiers = allIdentifiers.concat(jsonVariable.allIdentifiers);
-      } else {
-        // @ts-expect-error TS(7053): Element implicitly has an 'any' type because expre... Remove this comment to see the full error message
-        json[blankVariable.predicate.value] = blankVariable.object.value;
-      }
-    }
-    return { json, allIdentifiers };
-  },
-  removeDuplicatedVariables(triples: any) {
-    const roots = triples.filter((n: any) => n.object.termType === 'Variable' && n.subject.termType !== 'Variable');
-    const rootsIdentifiers = roots.reduce((previousValue: any, currentValue: any) => {
-      const result = previousValue;
-      if (!result.find((i: any) => i.localeCompare(currentValue.object.value) === 0)) {
-        result.push(currentValue.object.value);
-      }
-      return result;
-    }, []);
-    const rootsJson = [];
-    for (const rootIdentifier of rootsIdentifiers) {
-      const jsonVariable = this.buildJsonVariable(rootIdentifier, triples);
-      rootsJson.push({
-        rootIdentifier,
-        stringified: JSON.stringify(jsonVariable.json),
-        allIdentifiers: jsonVariable.allIdentifiers
-      });
-    }
-    const keepVariables: any = [];
-    const duplicatedVariables = [];
-    for (var rootJson of rootsJson) {
-      // @ts-expect-error TS(7006): Parameter 'kp' implicitly has an 'any' type.
-      if (keepVariables.find(kp => kp.stringified.localeCompare(rootJson.stringified) === 0)) {
-        duplicatedVariables.push(rootJson);
-      } else {
-        keepVariables.push(rootJson);
-      }
-    }
-    const allRemovedIdentifiers = duplicatedVariables.map(dv => dv.allIdentifiers).flat();
-    const removedDuplicatedVariables = triples.filter(
-      (t: any) => !allRemovedIdentifiers.includes(t.object.value) && !allRemovedIdentifiers.includes(t.subject.value)
-    );
-    return removedDuplicatedVariables;
-  },
   triplesToString(triples: any) {
     return triples
       .map(
@@ -163,8 +148,5 @@ export default {
           `${this.nodeToString(triple.subject)} <${triple.predicate.value}> ${this.nodeToString(triple.object)} .`
       )
       .join('\n');
-  },
-  bindNewBlankNodes(triples: any) {
-    return triples.map((triple: any) => `BIND (BNODE() AS ?${triple.object.value}) .`).join('\n');
   }
 };

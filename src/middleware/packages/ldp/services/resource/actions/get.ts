@@ -1,6 +1,5 @@
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ActionSchema } from 'moleculer';
-import { buildBlankNodesQuery } from '../../../utils.ts';
 
 import moleculer from 'moleculer';
 const { Errors } = moleculer;
@@ -44,18 +43,11 @@ const Schema = {
     // The container options are only needed to find the default format
     const accept = ctx.params.accept || (await ctx.call('ldp.registry.getByUri', { resourceUri })).accept;
 
-    const blankNodesQuery = buildBlankNodesQuery(4);
-
     let result = await ctx.call('triplestore.query', {
       query: `
         ${await ctx.call('ontologies.getRdfPrefixes')}
-        CONSTRUCT  {
-          ${blankNodesQuery.construct}
-        }
-        WHERE {
-          BIND(<${resourceUri}> AS ?s1) .
-          ${blankNodesQuery.where}
-        }
+        CONSTRUCT { ?s ?p ?o }
+        WHERE { GRAPH <${resourceUri}> { ?s ?p ?o } }
       `,
       accept
     });
@@ -67,13 +59,7 @@ const Schema = {
 
     // If we asked for JSON-LD, frame it using the correct context in order to have clean, consistent results
     if (accept === MIME_TYPES.JSON) {
-      result = await ctx.call('jsonld.parser.frame', {
-        input: result,
-        frame: {
-          '@context': jsonContext || (await ctx.call('jsonld.context.get')),
-          '@id': resourceUri
-        }
-      });
+      result = await ctx.call('jsonld.parser.frameAndEmbed', { input: result, rootNode: resourceUri, jsonContext });
     }
 
     return result;

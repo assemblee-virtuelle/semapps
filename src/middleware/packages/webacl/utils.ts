@@ -16,7 +16,7 @@ const { MoleculerError } = Errors;
 const rdfParser = rdfparseModule.default ?? rdfparseModule;
 
 const RESOURCE_CONTAINERS_QUERY = (resource: any) => `SELECT ?container
-  WHERE { ?container ldp:contains <${resource}> . }`;
+  WHERE { GRAPH ?container { ?container ldp:contains <${resource}> . } }`;
 
 const getSlugFromUri = (str: any) => str.match(new RegExp(`.*/(.*)`))[1];
 
@@ -41,14 +41,13 @@ const findParentContainers = async (ctx: Context, resource: any) => {
   });
 };
 
-const USER_GROUPS_QUERY = (member: any, ACLGraphName: any) => {
+const USER_GROUPS_QUERY = (member: any) => {
   return `SELECT ?group
   WHERE {
-    { ?group vcard:hasMember <${member}> . }
-    UNION { GRAPH <${ACLGraphName}> { ?group vcard:hasMember <${member}> . } }
+    { GRAPH ?g { ?group vcard:hasMember <${member}> . } }
   UNION
    {
-    ?group ?anyLink <${member}> .
+    GRAPH ?g { ?group ?anyLink <${member}> . }
     ?anyLink rdfs:subPropertyOf vcard:hasMember .
    }
   }`;
@@ -62,7 +61,7 @@ const PREFIXES =
   'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n';
 
 const getUserGroups = async (ctx: any, user: any, graphName: any) => {
-  const query = PREFIXES + USER_GROUPS_QUERY(user, graphName);
+  const query = PREFIXES + USER_GROUPS_QUERY(user);
 
   const groups = await ctx.call('triplestore.query', {
     query,

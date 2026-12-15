@@ -8,7 +8,6 @@ import { LdpService, DocumentTaggerMixin } from '@semapps/ldp';
 import { OntologiesService } from '@semapps/ontologies';
 import { SparqlEndpointService } from '@semapps/sparql-endpoint';
 import { TripleStoreService } from '@semapps/triplestore';
-import { VoidService } from '@semapps/void';
 import { WebAclService } from '@semapps/webacl';
 import { WebfingerService } from '@semapps/webfinger';
 import { KeysService, SignatureService } from '@semapps/crypto';
@@ -48,7 +47,6 @@ const CoreService = {
     ldp: {},
     signature: {},
     sparqlEndpoint: {},
-    void: {},
     webacl: {},
     webfinger: {},
     webid: {}
@@ -195,17 +193,6 @@ const CoreService = {
           if (triplestore.mainDataset) {
             await this.broker.call('triplestore.dataset.create', { dataset: triplestore.mainDataset });
           }
-        }
-      });
-    }
-
-    if (this.settings.void !== false) {
-      // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "void"; settin... Remove this comment to see the full error message
-      this.broker.createService({
-        mixins: [VoidService],
-        settings: {
-          baseUrl,
-          ...this.settings.void
         }
       });
     }

@@ -16,7 +16,6 @@ const LdpSchema = {
     baseUrl: null,
     containers: [],
     podProvider: false,
-    mirrorGraphName: 'http://semapps.org/mirror',
     defaultContainerOptions: {},
     preferredViewForResource: null,
     resourcesWithContainerPath: true,
@@ -33,7 +32,6 @@ const LdpSchema = {
       containers,
       podProvider,
       defaultContainerOptions,
-      mirrorGraphName,
       preferredViewForResource,
       resourcesWithContainerPath,
       resourcesFetchConcurrency,
@@ -45,7 +43,6 @@ const LdpSchema = {
       settings: {
         baseUrl,
         podProvider,
-        mirrorGraphName,
         resourcesFetchConcurrency
       },
       hooks: this.schema.hooksContainer || {}
@@ -57,7 +54,6 @@ const LdpSchema = {
       settings: {
         baseUrl,
         podProvider,
-        mirrorGraphName,
         preferredViewForResource,
         resourcesWithContainerPath,
         binary
@@ -69,8 +65,7 @@ const LdpSchema = {
       mixins: [LdpRemoteService],
       settings: {
         baseUrl,
-        podProvider,
-        mirrorGraphName
+        podProvider
       }
     });
 

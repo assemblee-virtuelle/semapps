@@ -40,7 +40,6 @@ const initialize = async (cacher: any = CONFIG.ACTIVATE_CACHE) => {
       containers: ['/resources'],
       activitypub: false,
       mirror: false,
-      void: false,
       webfinger: false,
       webid: {
         path: '/users'

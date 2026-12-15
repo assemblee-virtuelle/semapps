@@ -2,7 +2,7 @@ import moleculerWeb from 'moleculer-web';
 const E = moleculerWeb.Errors;
 import { MIME_TYPES } from '@semapps/mime-types';
 import type { ServiceSchema } from 'moleculer';
-import { objectIdToCurrent, collectionPermissionsWithAnonRead } from '../../../utils.ts';
+import { collectionPermissionsWithAnonRead } from '../../../utils.ts';
 import { ACTOR_TYPES } from '../../../constants.ts';
 import AwaitActivityMixin from '../../../mixins/await-activity.ts';
 
@@ -111,9 +111,7 @@ const InboxService = {
         if (activity.id && !activity.id.includes('#')) {
           // Save the remote activity in the local triple store
           await ctx.call('ldp.remote.store', {
-            resource: objectIdToCurrent(activity),
-            mirrorGraph: false, // Store in default graph as activity may not be public
-            keepInSync: false, // Activities are immutable
+            resource: activity,
             webId: inboxOwner
           });
 
@@ -168,9 +166,13 @@ const InboxService = {
             PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
             SELECT DISTINCT ?activityUri 
             WHERE {
-              <${collectionUri}> a as:Collection .
-              <${collectionUri}> as:items ?activityUri . 
-              ?activityUri as:published ?published . 
+              GRAPH <${collectionUri}> {
+                <${collectionUri}> a as:Collection .
+                <${collectionUri}> as:items ?activityUri .
+              }
+              GRAPH ?activityUri {
+                ?activityUri as:published ?published .
+              }
               ${filters ? `FILTER (${filters.join(' && ')})` : ''}
             }
             ORDER BY ?published

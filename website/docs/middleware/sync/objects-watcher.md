@@ -31,9 +31,7 @@ module.exports = {
 
 ### Excluding containers
 
-If you don't want a container with public data to be mirrored, you can add the `excludeFromMirror: true` option.
-
-This choice will appear on the [VoID endpoint](../void.md), so that mirrors ignore them.
+If you don't want the public data of a container to be announced through the relay, you can add the `excludeFromMirror: true` option.
 
 ## Settings
 

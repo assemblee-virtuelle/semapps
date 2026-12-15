@@ -107,16 +107,20 @@ const InferenceSchema = {
       }
       return inverseTriples;
     },
+    // Inverse triples are stored in the graph of their subject
     triplesToString(triples) {
       return triples
-        .map((triple: any) => `<${triple.subject.id}> <${triple.predicate.id}> <${triple.object.id}> .`)
+        .map(
+          (triple: any) =>
+            `GRAPH <${triple.subject.id}> { <${triple.subject.id}> <${triple.predicate.id}> <${triple.object.id}> }`
+        )
         .join('\n');
     },
     generateInsertQuery(triples) {
       return `INSERT DATA { ${this.triplesToString(triples)} }`;
     },
     generateDeleteQuery(triples) {
-      return `DELETE WHERE { ${this.triplesToString(triples)} }`;
+      return `DELETE DATA { ${this.triplesToString(triples)} }`;
     },
     // Since the inverse links are added or removed directly in the triple store,
     // we need to invalidate manually the cache of the affected resources
