@@ -187,6 +187,7 @@ const ObjectService = {
         const expandedFormerTypes = await ctx.call('jsonld.parser.expandTypes', { types: formerType });
 
         // Insert directly the Tombstone in the triple store to avoid resource creation side-effects
+        await ctx.call('triplestore.named-graph.create', { uri: resourceUri });
         await ctx.call('triplestore.insert', {
           resource: {
             '@id': resourceUri,
@@ -199,7 +200,8 @@ const ObjectService = {
               '@type': 'http://www.w3.org/2001/XMLSchema#dateTime'
             }
           },
-          contentType: MIME_TYPES.JSON
+          contentType: MIME_TYPES.JSON,
+          graphName: resourceUri
         });
       }
     }

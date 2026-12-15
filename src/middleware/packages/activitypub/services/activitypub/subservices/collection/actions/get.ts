@@ -22,13 +22,15 @@ async function getCollectionMetadata(ctx: any, collectionUri: any, dataset: any)
       PREFIX semapps: <http://semapps.org/ns/core#>
       SELECT ?ordered ?summary ?dereferenceItems ?itemsPerPage ?sortPredicate ?sortOrder
       WHERE {
-        <${collectionUri}> a <https://www.w3.org/ns/activitystreams#Collection> .
-        BIND (EXISTS{<${collectionUri}> a <https://www.w3.org/ns/activitystreams#OrderedCollection>} AS ?ordered)
-        OPTIONAL { <${collectionUri}> as:summary ?summary . }
-        OPTIONAL { <${collectionUri}> semapps:dereferenceItems ?dereferenceItems . }
-        OPTIONAL { <${collectionUri}> semapps:itemsPerPage ?itemsPerPage . }
-        OPTIONAL { <${collectionUri}> semapps:sortPredicate ?sortPredicate . }
-        OPTIONAL { <${collectionUri}> semapps:sortOrder ?sortOrder . }
+        GRAPH <${collectionUri}> {
+          <${collectionUri}> a <https://www.w3.org/ns/activitystreams#Collection> .
+          BIND (EXISTS{<${collectionUri}> a <https://www.w3.org/ns/activitystreams#OrderedCollection>} AS ?ordered)
+          OPTIONAL { <${collectionUri}> as:summary ?summary . }
+          OPTIONAL { <${collectionUri}> semapps:dereferenceItems ?dereferenceItems . }
+          OPTIONAL { <${collectionUri}> semapps:itemsPerPage ?itemsPerPage . }
+          OPTIONAL { <${collectionUri}> semapps:sortPredicate ?sortPredicate . }
+          OPTIONAL { <${collectionUri}> semapps:sortOrder ?sortOrder . }
+        }
       }
     `,
     accept: MIME_TYPES.JSON,
@@ -48,7 +50,7 @@ async function verifyCursorExists(ctx: any, collectionUri: any, cursor: any, dat
       PREFIX as: <https://www.w3.org/ns/activitystreams#>
       SELECT ?itemExists
       WHERE {
-        BIND (EXISTS{ <${collectionUri}> as:items <${cursor}> } AS ?itemExists)
+        BIND (EXISTS{ GRAPH <${collectionUri}> { <${collectionUri}> as:items <${cursor}> } } AS ?itemExists)
       }
     `,
     accept: MIME_TYPES.JSON,
@@ -82,11 +84,11 @@ async function fetchCollectionItemURIs(ctx: any, collectionUri: any, options: an
       PREFIX as: <https://www.w3.org/ns/activitystreams#>
       SELECT DISTINCT ?itemUri
       WHERE {
-        <${collectionUri}> a as:Collection .
-        OPTIONAL { 
-          <${collectionUri}> as:items ?itemUri . 
-          ${options.ordered ? `OPTIONAL { ?itemUri <${options.sortPredicate}> ?order . }` : ''}
+        GRAPH <${collectionUri}> {
+          <${collectionUri}> a as:Collection .
+          OPTIONAL { <${collectionUri}> as:items ?itemUri . }
         }
+        ${options.ordered ? `OPTIONAL { GRAPH ?itemUri { ?itemUri <${options.sortPredicate}> ?order . } }` : ''}
       }
       ${
         options.ordered

@@ -172,7 +172,9 @@ const CollectionsRegistryService = {
             query: `
               SELECT ?collectionUri
               WHERE {
-                ?objectUri <${attachPredicate}> ?collectionUri 
+                GRAPH ?objectUri {
+                  ?objectUri <${attachPredicate}> ?collectionUri
+                }
               }
             `,
             accept: MIME_TYPES.JSON,
@@ -186,6 +188,7 @@ const CollectionsRegistryService = {
                 query: `
                   PREFIX as: <https://www.w3.org/ns/activitystreams#>
                   PREFIX semapps: <http://semapps.org/ns/core#>
+                  WITH <${collectionUri}>
                   DELETE {
                     <${collectionUri}> 
                       a ?type ;

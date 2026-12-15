@@ -147,7 +147,9 @@ const CollectionService = {
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
             SELECT ( Count(?items) as ?count )
             WHERE {
-              <${collectionUri}> as:items ?items .
+              GRAPH <${collectionUri}> {
+                <${collectionUri}> as:items ?items .
+              }
             }
           `,
           accept: MIME_TYPES.JSON,
@@ -172,8 +174,10 @@ const CollectionService = {
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
             ASK
             WHERE {
-              <${collectionUri}> a as:Collection .
-              <${collectionUri}> as:items <${itemUri}> .
+              GRAPH <${collectionUri}> {
+                <${collectionUri}> a as:Collection .
+                <${collectionUri}> as:items <${itemUri}> .
+              }
             }
           `,
           accept: MIME_TYPES.JSON,
@@ -204,8 +208,14 @@ const CollectionService = {
             `Cannot attach to a non-existing collection: ${collectionUri} (dataset: ${ctx.meta.dataset})`
           );
 
-        await ctx.call('triplestore.insert', {
-          resource: sanitizeSparqlQuery`<${collectionUri}> <https://www.w3.org/ns/activitystreams#items> <${itemUri}>`,
+        await ctx.call('triplestore.update', {
+          query: sanitizeSparqlQuery`
+            INSERT DATA {
+              GRAPH <${collectionUri}> {
+                <${collectionUri}> <https://www.w3.org/ns/activitystreams#items> <${itemUri}>
+              }
+            }
+          `,
           dataset: this.getCollectionDataset(collectionUri)
         });
 
@@ -232,9 +242,11 @@ const CollectionService = {
 
         await ctx.call('triplestore.update', {
           query: sanitizeSparqlQuery`
-            DELETE
-            WHERE
-            { <${collectionUri}> <https://www.w3.org/ns/activitystreams#items> <${itemUri}> }
+            DELETE DATA {
+              GRAPH <${collectionUri}> {
+                <${collectionUri}> <https://www.w3.org/ns/activitystreams#items> <${itemUri}>
+              }
+            }
           `,
           dataset: this.getCollectionDataset(collectionUri)
         });
@@ -254,21 +266,29 @@ const CollectionService = {
        * @param collectionUri The full URI of the collection
        */
       async handler(ctx) {
-        const collectionUri = ctx.params.collectionUri.replace(/\/+$/, '');
-        await ctx.call('triplestore.update', {
+        const { collectionUri } = ctx.params;
+        const dataset = this.getCollectionDataset(collectionUri);
+
+        const results = await ctx.call('triplestore.query', {
           query: sanitizeSparqlQuery`
-            PREFIX as: <https://www.w3.org/ns/activitystreams#> 
-            DELETE {
-              ?s1 ?p1 ?o1 .
+            PREFIX as: <https://www.w3.org/ns/activitystreams#>
+            SELECT ?itemUri
+            WHERE {
+              GRAPH <${collectionUri}> {
+                <${collectionUri}> as:items ?itemUri .
+              }
             }
-            WHERE { 
-              FILTER(?container IN (<${collectionUri}>, <${`${collectionUri}/`}>)) .
-              ?container as:items ?s1 .
-              ?s1 ?p1 ?o1 .
-            } 
           `,
-          dataset: this.getCollectionDataset(collectionUri)
+          accept: MIME_TYPES.JSON,
+          dataset
         });
+
+        if (results.length > 0) {
+          await ctx.call('triplestore.update', {
+            query: results.map((r: any) => `DROP SILENT GRAPH <${r.itemUri.value}>`).join(' ;\n'),
+            dataset
+          });
+        }
       }
     },
 
@@ -290,7 +310,9 @@ const CollectionService = {
             PREFIX ldp: <http://www.w3.org/ns/ldp#>
             SELECT ?actorUri
             WHERE { 
-              ?actorUri ${prefix}:${collectionKey} <${collectionUri}>
+              GRAPH ?actorUri {
+                ?actorUri ${prefix}:${collectionKey} <${collectionUri}>
+              }
             }
           `,
           accept: MIME_TYPES.JSON,

@@ -57,12 +57,17 @@ const ReplyService = {
           query: sanitizeSparqlQuery`
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
             DELETE {
-              ?collection as:items <${objectUri}> .
-            } 
+              GRAPH ?collection {
+                ?collection as:items <${objectUri}> .
+              }
+            }
             WHERE {
-              ?collection as:items <${objectUri}> .
-              ?collection a as:Collection .
-              ?object as:replies ?collection .
+              GRAPH ?collection {
+                ?collection as:items <${objectUri}> ; a as:Collection .
+              }
+              GRAPH ?object {
+                ?object as:replies ?collection .
+              }
             }
           `
         });
