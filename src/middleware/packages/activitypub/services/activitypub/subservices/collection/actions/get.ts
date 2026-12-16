@@ -85,8 +85,7 @@ async function fetchCollectionItemURIs(ctx: any, collectionUri: any, options: an
       SELECT DISTINCT ?itemUri
       WHERE {
         GRAPH <${collectionUri}> {
-          <${collectionUri}> a as:Collection .
-          OPTIONAL { <${collectionUri}> as:items ?itemUri . }
+          <${collectionUri}> as:items ?itemUri .
         }
         ${options.ordered ? `OPTIONAL { GRAPH ?itemUri { ?itemUri <${options.sortPredicate}> ?order . } }` : ''}
       }
@@ -100,9 +99,7 @@ async function fetchCollectionItemURIs(ctx: any, collectionUri: any, options: an
     dataset
   });
 
-  // Filter out the nodes that don't have an itemUri
-  // and return the itemUris values instead of the nodes
-  return result.filter((node: any) => node.itemUri).map((node: any) => node.itemUri.value);
+  return result.map((node: any) => node.itemUri.value);
 }
 
 /**

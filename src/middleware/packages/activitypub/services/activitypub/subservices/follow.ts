@@ -31,64 +31,6 @@ const FollowService = {
     await this.broker.call('activitypub.collections-registry.register', this.settings.followingCollectionOptions);
   },
   actions: {
-    addFollower: {
-      async handler(ctx) {
-        const { follower, following } = ctx.params;
-
-        if (this.isLocalActor(following)) {
-          const actor = await ctx.call('activitypub.actor.get', { actorUri: following });
-          if (actor.followers) {
-            await ctx.call('activitypub.collection.add', {
-              collectionUri: actor.followers,
-              item: follower
-            });
-          }
-        }
-
-        // Add reverse relation
-        if (this.isLocalActor(follower)) {
-          const actor = await ctx.call('activitypub.actor.get', { actorUri: follower });
-          if (actor.following) {
-            await ctx.call('activitypub.collection.add', {
-              collectionUri: actor.following,
-              item: following
-            });
-          }
-        }
-
-        ctx.emit('activitypub.follow.added', { follower, following }, { meta: { webId: null, dataset: null } });
-      }
-    },
-
-    removeFollower: {
-      async handler(ctx) {
-        const { follower, following } = ctx.params;
-
-        if (this.isLocalActor(following)) {
-          const actor = await ctx.call('activitypub.actor.get', { actorUri: following });
-          if (actor.followers) {
-            await ctx.call('activitypub.collection.remove', {
-              collectionUri: actor.followers,
-              item: follower
-            });
-          }
-        }
-
-        // Add reverse relation
-        if (this.isLocalActor(follower)) {
-          const actor = await ctx.call('activitypub.actor.get', { actorUri: follower });
-          if (actor.following) {
-            await ctx.call('activitypub.collection.remove', {
-              collectionUri: actor.following,
-              item: following
-            });
-          }
-        }
-
-        ctx.emit('activitypub.follow.removed', { follower, following }, { meta: { webId: null, dataset: null } });
-      }
-    },
-
     isFollowing: {
       async handler(ctx) {
         const { follower, following } = ctx.params;
@@ -147,14 +89,8 @@ const FollowService = {
         const { '@context': context, ...activityObject } = activity;
         const actor = await ctx.call('activitypub.actor.get', { actorUri: activity.object });
 
-        // @ts-expect-error TS(2339): Property 'actions' does not exist on type '{ match... Remove this comment to see the full error message
-        await this.actions.addFollower(
-          {
-            follower: activity.actor,
-            following: activity.object
-          },
-          { parentCtx: ctx }
-        );
+        // @ts-expect-error TS(2339): Property 'updateCollection' does not exist on type '{ match... Remove this comment to see the full error message
+        await this.updateCollection(ctx, 'add', activity.object, 'followers', activity.actor);
 
         // TODO don't accept Follow request if actor doesn't have followers/following collections
         await ctx.call('activitypub.outbox.post', {
@@ -175,14 +111,8 @@ const FollowService = {
         }
       },
       async onReceive(ctx: any, activity: any) {
-        // @ts-expect-error TS(2339): Property 'actions' does not exist on type '{ match... Remove this comment to see the full error message
-        await this.actions.addFollower(
-          {
-            follower: activity.object.actor,
-            following: activity.object.object
-          },
-          { parentCtx: ctx }
-        );
+        // @ts-expect-error TS(2339): Property 'updateCollection' does not exist on type '{ match... Remove this comment to see the full error message
+        await this.updateCollection(ctx, 'add', activity.object.actor, 'following', activity.object.object);
       }
     },
     undoFollow: {
@@ -193,23 +123,23 @@ const FollowService = {
         }
       },
       async onEmit(ctx: any, activity: any) {
-        // @ts-expect-error TS(2339): Property 'actions' does not exist on type '{ match... Remove this comment to see the full error message
-        await this.actions.removeFollower(
-          {
-            follower: activity.object.actor || activity.actor,
-            following: activity.object.object
-          },
-          { parentCtx: ctx }
+        // @ts-expect-error TS(2339): Property 'updateCollection' does not exist on type '{ match... Remove this comment to see the full error message
+        await this.updateCollection(
+          ctx,
+          'remove',
+          activity.object.actor || activity.actor,
+          'following',
+          activity.object.object
         );
       },
       async onReceive(ctx: any, activity: any) {
-        // @ts-expect-error TS(2339): Property 'actions' does not exist on type '{ match... Remove this comment to see the full error message
-        await this.actions.removeFollower(
-          {
-            follower: activity.object.actor || activity.actor,
-            following: activity.object.object
-          },
-          { parentCtx: ctx }
+        // @ts-expect-error TS(2339): Property 'updateCollection' does not exist on type '{ match... Remove this comment to see the full error message
+        await this.updateCollection(
+          ctx,
+          'remove',
+          activity.object.object,
+          'followers',
+          activity.object.actor || activity.actor
         );
       }
     },
@@ -224,13 +154,13 @@ const FollowService = {
         }
       },
       async onReceive(ctx: any, activity: any) {
-        // @ts-expect-error TS(2339): Property 'actions' does not exist on type '{ match... Remove this comment to see the full error message
-        await this.actions.removeFollower(
-          {
-            follower: activity.object.object.actor || activity.actor,
-            following: activity.object.object.object
-          },
-          { parentCtx: ctx }
+        // @ts-expect-error TS(2339): Property 'updateCollection' does not exist on type '{ match... Remove this comment to see the full error message
+        await this.updateCollection(
+          ctx,
+          'remove',
+          activity.object.object.actor || activity.actor,
+          'following',
+          activity.object.object.object
         );
       }
     }
@@ -238,6 +168,15 @@ const FollowService = {
   methods: {
     isLocalActor(uri) {
       return uri.startsWith(this.settings.baseUri);
+    },
+    // Each side of the relation only updates the collection of its own actor,
+    // as the other actor's collections may be stored in another dataset
+    async updateCollection(ctx, action: 'add' | 'remove', actorUri, predicate: 'followers' | 'following', item) {
+      if (!this.isLocalActor(actorUri)) return;
+      const actor = await ctx.call('activitypub.actor.get', { actorUri });
+      if (actor[predicate]) {
+        await ctx.call(`activitypub.collection.${action}`, { collectionUri: actor[predicate], item });
+      }
     }
   }
 } satisfies ServiceSchema;
