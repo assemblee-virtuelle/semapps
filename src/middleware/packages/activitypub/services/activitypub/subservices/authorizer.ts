@@ -7,7 +7,7 @@ import ActivitiesHandlerMixin from '../../../mixins/activities-handler.ts';
 /**
  * Give read access to an activity to its actor, its recipients (including the members of a local
  * recipient collection, like the followers) and to everyone if it is public
- * Give read access to everyone to the objects of public Create or Update activities
+ * Give the same access to the objects of Create or Update activities
  */
 const AuthorizerSchema = {
   name: 'activitypub.authorizer' as const,
@@ -30,49 +30,46 @@ const AuthorizerSchema = {
         const containerUri = await ctx.call('ldp.registry.getContainerUri', { resourceUri: uri });
         if (!containerUri) return undefined;
         const { name }: any = await ctx.call('ldp.registry.getByUri', { containerUri });
-        if (name !== 'activitypub.activity') {
-          const { isPublic } = await this.actions.isPublicObject({ objectUri: uri }, { parentCtx: ctx });
-          return isPublic || undefined;
+
+        if (name === 'activitypub.activity') {
+          const { actor, recipients } = await this.actions.getAddressees({ activityUri: uri }, { parentCtx: ctx });
+          return this.isAddressee(ctx, webId, [actor], recipients);
+        } else {
+          const { actors, recipients } = await this.actions.getObjectAddressees({ objectUri: uri }, { parentCtx: ctx });
+          return (await this.isAddressee(ctx, webId, actors, recipients)) || undefined;
         }
-
-        const { actor, recipients } = await this.actions.getAddressees({ activityUri: uri }, { parentCtx: ctx });
-        if (recipients.includes(PUBLIC_URI)) return true;
-        if (webId === 'anon') return false;
-        if (actor === webId || recipients.includes(webId)) return true;
-
-        for (const recipientUri of recipients) {
-          if (
-            recipientUri.startsWith(this.settings.baseUri) &&
-            (await ctx.call('activitypub.collection.includes', { collectionUri: recipientUri, itemUri: webId }))
-          ) {
-            return true;
-          }
-        }
-
-        return false;
       }
     },
 
-    isPublicObject: {
+    getObjectAddressees: {
       cache: { keys: ['objectUri'] },
       async handler(ctx) {
         const { objectUri } = ctx.params;
         // Starting with the object is much faster than with the types of activities
-        const isPublic = await ctx.call('triplestore.query', {
+        const results: any[] = await ctx.call('triplestore.query', {
           query: `
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
-            ASK {
+            SELECT ?activity ?actor ?recipient
+            WHERE {
               GRAPH ?activity {
-                ?activity as:object <${objectUri}> ; a ?type ; as:to as:Public .
+                ?activity as:object <${objectUri}> ; a ?type ; as:published ?published .
                 FILTER(?type IN (as:Create, as:Update))
+                { ?activity as:actor ?actor }
+                UNION
+                { ?activity as:to|as:cc|as:bto|as:bcc ?recipient }
               }
             }
+            ORDER BY DESC(?published)
           `,
           accept: MIME_TYPES.JSON,
           dataset: this.settings.podProvider ? getDatasetFromUri(objectUri) : undefined
         });
-        // An object, as null values are not cached
-        return { isPublic };
+        // The last Create or Update activity defines who can read the object
+        const lastResults = results.filter((r: any) => r.activity.value === results[0]?.activity.value);
+        return {
+          actors: lastResults.filter((r: any) => r.actor).map((r: any) => r.actor.value),
+          recipients: lastResults.filter((r: any) => r.recipient).map((r: any) => r.recipient.value)
+        };
       }
     },
 
@@ -102,6 +99,24 @@ const AuthorizerSchema = {
       }
     }
   },
+  methods: {
+    async isAddressee(ctx, webId, actors, recipients) {
+      if (recipients.includes(PUBLIC_URI)) return true;
+      if (webId === 'anon') return false;
+      if (actors.includes(webId) || recipients.includes(webId)) return true;
+
+      for (const recipientUri of recipients) {
+        if (
+          recipientUri.startsWith(this.settings.baseUri) &&
+          (await ctx.call('activitypub.collection.includes', { collectionUri: recipientUri, itemUri: webId }))
+        ) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+  },
   activities: {
     invalidateObject: {
       match: '*',
@@ -109,7 +124,7 @@ const AuthorizerSchema = {
         if (!hasType(activity, ACTIVITY_TYPES.CREATE) && !hasType(activity, ACTIVITY_TYPES.UPDATE)) return;
         const objectUri = typeof activity.object === 'string' ? activity.object : activity.object?.id;
         if (this.broker.cacher && objectUri) {
-          await cleanCacheByUri(this.broker.cacher, `${this.name}.isPublicObject`, objectUri);
+          await cleanCacheByUri(this.broker.cacher, `${this.name}.getObjectAddressees`, objectUri);
         }
       }
     }
@@ -119,7 +134,7 @@ const AuthorizerSchema = {
       async handler(ctx: any) {
         if (this.broker.cacher) {
           await cleanCacheByUri(this.broker.cacher, `${this.name}.getAddressees`, ctx.params.resourceUri);
-          await cleanCacheByUri(this.broker.cacher, `${this.name}.isPublicObject`, ctx.params.resourceUri);
+          await cleanCacheByUri(this.broker.cacher, `${this.name}.getObjectAddressees`, ctx.params.resourceUri);
         }
       }
     }
