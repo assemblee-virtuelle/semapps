@@ -5,20 +5,12 @@ const getResourceUri = (params: any) => params.resourceUri || params.resource?.i
 const checks: Record<string, (params: any) => Check> = {
   'ldp.resource.get': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Read' }),
   'ldp.resource.put': params => ({ uri: getResourceUri(params), type: 'resource', mode: 'acl:Update' }),
-  'ldp.resource.patch': params => ({
-    uri: params.resourceUri,
-    type: 'resource',
-    mode: params.triplesToRemove?.length > 0 ? 'acl:Update' : 'acl:Append'
-  }),
+  'ldp.resource.patch': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Update' }),
   'ldp.resource.delete': params => ({ uri: params.resourceUri, type: 'resource', mode: 'acl:Delete' }),
   'ldp.container.get': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Read' }),
   'ldp.container.post': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Create' }),
   'ldp.container.delete': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Delete' }),
-  'ldp.container.patch': params => ({
-    uri: params.containerUri,
-    type: 'container',
-    mode: params.triplesToRemove?.length > 0 ? 'acl:Write' : 'acl:Append'
-  })
+  'ldp.container.patch': params => ({ uri: params.containerUri, type: 'container', mode: 'acl:Update' })
 };
 
 /**
