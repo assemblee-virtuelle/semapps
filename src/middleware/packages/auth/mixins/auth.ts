@@ -71,13 +71,22 @@ const AuthMixin = {
     minUsernameLength: 1,
     webIdSelection: [],
     accountSelection: [],
+    // Added to all new accounts
+    accountData: {},
     accountsDataset: 'settings',
     podProvider: false
   },
   dependencies: ['api'],
   async created() {
-    const { jwtPath, reservedUsernames, minPasswordLength, minUsernameLength, accountsDataset, podProvider } =
-      this.settings;
+    const {
+      jwtPath,
+      reservedUsernames,
+      minPasswordLength,
+      minUsernameLength,
+      accountData,
+      accountsDataset,
+      podProvider
+    } = this.settings;
 
     // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "auth.jwt"; se... Remove this comment to see the full error message
     this.broker.createService({
@@ -88,7 +97,7 @@ const AuthMixin = {
     // @ts-expect-error TS(2345): Argument of type '{ mixins: { name: "auth.account"... Remove this comment to see the full error message
     this.broker.createService({
       mixins: [AuthAccountService],
-      settings: { reservedUsernames, minPasswordLength, minUsernameLength },
+      settings: { reservedUsernames, minPasswordLength, minUsernameLength, accountData },
       adapter: new TripleStoreAdapter({ type: 'AuthAccount', dataset: accountsDataset })
     });
   },

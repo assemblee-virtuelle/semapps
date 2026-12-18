@@ -17,7 +17,8 @@ const AuthAccountSchema = {
     idField: '@id',
     reservedUsernames: ['relay'],
     minPasswordLength: 1,
-    minUsernameLength: 1
+    minUsernameLength: 1,
+    accountData: {}
   },
   dependencies: ['triplestore'],
   actions: {
@@ -81,6 +82,7 @@ const AuthAccountSchema = {
         }
 
         return await this._create(ctx, {
+          ...this.settings.accountData,
           ...rest,
           uuid,
           username,
