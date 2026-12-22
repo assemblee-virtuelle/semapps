@@ -29,7 +29,7 @@ const CollectionService = {
     permissions: {},
     // These default permissions can be overridden by providing
     // a `permissions` param when calling activitypub.collection.post
-    newResourcesPermissions: (webId: any) => {
+    newResourcesPermissions: (webId: any, ctx: any) => {
       switch (webId) {
         case 'anon':
         case 'system':
@@ -46,7 +46,8 @@ const CollectionService = {
               read: true
             },
             user: {
-              uri: webId,
+              // The application which created the collection must be able to share it
+              uri: ctx?.meta?.clientId ? [webId, ctx.meta.clientId] : webId,
               read: true,
               write: true,
               control: true

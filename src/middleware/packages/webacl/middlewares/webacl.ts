@@ -19,19 +19,12 @@ const addRightsToNewResource = async (ctx: any, resourceUri: any, webId: any) =>
   const newRights =
     typeof newResourcesPermissions === 'function' ? newResourcesPermissions(webId, ctx) : newResourcesPermissions;
 
-  await ctx.call(
-    'webacl.resource.addRights',
-    {
-      webId: 'system',
-      resourceUri,
-      newRights
-    },
-    {
-      meta: {
-        skipObjectsWatcher: true
-      }
-    }
-  );
+  // No skipObjectsWatcher in the meta: it would be merged back into the caller's, which would not notify the creation
+  await ctx.call('webacl.resource.addRights', {
+    webId: 'system',
+    resourceUri,
+    newRights
+  });
 };
 
 const addRightsToNewUser = async (ctx: any, userUri: any) => {
