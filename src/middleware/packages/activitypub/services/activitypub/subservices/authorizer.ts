@@ -46,6 +46,7 @@ const AuthorizerSchema = {
       async handler(ctx) {
         const { objectUri } = ctx.params;
         // Starting with the object is much faster than with the types of activities
+        // Activities with bto or bcc recipients are ignored, as they are used to notify changes to those who already have access
         const results: any[] = await ctx.call('triplestore.query', {
           query: `
             PREFIX as: <https://www.w3.org/ns/activitystreams#>
@@ -54,9 +55,10 @@ const AuthorizerSchema = {
               GRAPH ?activity {
                 ?activity as:object <${objectUri}> ; a ?type ; as:published ?published .
                 FILTER(?type IN (as:Create, as:Update))
+                FILTER NOT EXISTS { ?activity as:bto|as:bcc ?blindRecipient }
                 { ?activity as:actor ?actor }
                 UNION
-                { ?activity as:to|as:cc|as:bto|as:bcc ?recipient }
+                { ?activity as:to|as:cc ?recipient }
               }
             }
             ORDER BY DESC(?published)
